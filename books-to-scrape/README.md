@@ -65,7 +65,7 @@ cd books-to-scrape/scraper
 pip install -r requirements.txt                      # requests, beautifulsoup4
 
 python books_scraper.py --limit 5                    # test: 5 books, saved to data/
-python books_scraper.py                              # all 1,000 books (~17 minutes)
+python books_scraper.py                              # all 1,000 books (about 10–15 minutes)
 ```
 **Upload to your own Supabase project:**
 1. Create a project on [supabase.com](https://supabase.com), open **SQL Editor**, paste `database/schema.sql` and run it.
