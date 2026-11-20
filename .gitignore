@@ -1,0 +1,8 @@
+# secrets - never commit
+.env
+
+# local scraper output
+data/
+__pycache__/
+*.pyc
+.DS_Store
