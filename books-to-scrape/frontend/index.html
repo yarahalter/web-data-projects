@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Price Tracker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Price monitoring · books.toscrape.com</p>
+      <h1>Book Price Tracker</h1>
+    </div>
+    <p class="status" id="status">Loading data from Supabase …</p>
+  </header>
+
+  <p class="error" id="error" hidden></p>
+
+  <dl class="stats">
+    <div><dt>Books</dt><dd id="s-books">–</dd></div>
+    <div><dt>Categories</dt><dd id="s-cats">–</dd></div>
+    <div><dt>Scrape runs</dt><dd id="s-runs">–</dd></div>
+    <div><dt>Price up</dt><dd id="s-up" class="up">–</dd></div>
+    <div><dt>Price down</dt><dd id="s-down" class="down">–</dd></div>
+    <div><dt>Inventory value</dt><dd id="s-value">–</dd></div>
+  </dl>
+
+  <p class="note" id="sim-note" hidden>
+    <b>Note:</b> prices on books.toscrape.com never change. The changes in the latest run are
+    <b>simulated</b> for demonstration and marked <span class="sim">Sim</span>.
+  </p>
+
+  <section class="abc" id="abc"></section>
+
+  <section>
+    <form class="filters" id="filters">
+      <input type="search" name="q" placeholder="Search title …" aria-label="Search title">
+      <select name="cat" aria-label="Category"><option value="">All categories</option></select>
+      <select name="abc" aria-label="ABC class"><option value="">All classes</option><option>A</option><option>B</option><option>C</option></select>
+      <select name="trend" aria-label="Price trend">
+        <option value="">Any trend</option><option value="up">Price up</option><option value="down">Price down</option><option value="same">Unchanged</option>
+      </select>
+      <select name="sort" aria-label="Sort">
+        <option value="value">Sort: inventory value</option>
+        <option value="price-desc">Price high → low</option>
+        <option value="price-asc">Price low → high</option>
+        <option value="change">Biggest change</option>
+        <option value="rating">Rating</option>
+        <option value="title">Title A–Z</option>
+      </select>
+    </form>
+    <p class="count" id="count"></p>
+    <div class="grid" id="grid"></div>
+    <button class="more" id="more" hidden>Show 48 more</button>
+  </section>
+
+  <footer>Data: scraped from books.toscrape.com, stored in Supabase (PostgreSQL). Prices in GBP.</footer>
+</div>
+
+<dialog id="detail"></dialog>
+<script src="app.js"></script>
+</body>
+</html>
