@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Momentum Dash Replica",
+  "version": "1.0.0",
+  "description": "A personal new tab page: clock, greeting, daily focus, to-dos, weather, quote and a daily background photo.",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": ["storage", "geolocation"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

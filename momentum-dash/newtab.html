@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg" id="bg"></div>
+  <div class="shade"></div>
+
+  <header class="top">
+    <div class="weather" id="weather" title="Weather from Open-Meteo">
+      <span class="w-icon" id="w-icon"></span>
+      <span class="w-temp" id="w-temp">–</span>
+      <span class="w-place" id="w-place"></span>
+    </div>
+  </header>
+
+  <main class="center">
+    <h1 class="clock" id="clock">00:00</h1>
+    <p class="greeting" id="greeting"></p>
+
+    <!-- shown on first start only -->
+    <form class="ask-name" id="name-form" hidden>
+      <label for="name-input">Hello, what's your name?</label>
+      <input id="name-input" autocomplete="off" maxlength="30" required>
+    </form>
+
+    <section class="focus" id="focus-section" hidden>
+      <form id="focus-form">
+        <label for="focus-input">What is your main focus for today?</label>
+        <input id="focus-input" autocomplete="off" maxlength="80">
+      </form>
+      <div class="focus-done" id="focus-display" hidden>
+        <p class="focus-label">Today</p>
+        <p class="focus-text">
+          <input type="checkbox" id="focus-check" aria-label="Mark focus as done">
+          <span id="focus-text"></span>
+          <button class="icon-btn" id="focus-clear" title="Clear focus" aria-label="Clear focus">×</button>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <span class="photo-credit" id="photo-credit"></span>
+    <blockquote class="quote" id="quote">
+      <p id="quote-text"></p>
+      <cite id="quote-author"></cite>
+    </blockquote>
+    <button class="todo-toggle" id="todo-toggle" aria-expanded="false">Todo</button>
+  </footer>
+
+  <aside class="todo" id="todo-panel" hidden>
+    <h2><span id="todo-count">0</span> to do</h2>
+    <ul id="todo-list"></ul>
+    <form id="todo-form"><input id="todo-input" placeholder="New todo" autocomplete="off" maxlength="120"></form>
+  </aside>
+
+  <script src="storage.js"></script>
+  <script src="quotes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
