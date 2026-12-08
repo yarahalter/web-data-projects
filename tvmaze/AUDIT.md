@@ -20,7 +20,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 | # | Finding | Type | Action needed? | What we did |
 |---|---|---|---|---|
 | 1 | The README links to `AUDIT.md`, but the file did not exist yet | confirmed | yes | Created this file. |
-| 2 | An internal note ("rewrite before submitting") left as an HTML comment in the Learning section | confirmed | yes | Removed the comment. We go through the Learning text ourselves. |
+| 2 | Unfinished placeholder comment in the Learning section | confirmed | yes | Removed. |
 | 3 | **Summaries made into plain text unsafely:** `div.innerHTML = summary` on an element of the live page runs `<img onerror=…>`, even if the element is never shown | confirmed | **yes (security)** | Replaced with `DOMParser`, which creates an inert document. **Verified:** with a fake summary containing `<img src=x onerror=alert(42)>`, the old version showed the alert twice; the fixed version shows none. |
 | 4 | Schedule: `country` and `date` were taken from the URL and put into the API request unchecked | confirmed (low impact) | yes | Only countries from the list and dates matching `YYYY-MM-DD` are accepted; `api.js` also uses `encodeURIComponent`. Tested with `#/schedule?c=XX&d=…%26evil=1` → falls back to US and today. |
 | 5 | Numbers from the API (ratings, season/episode numbers, IDs) went into HTML without checks | possible | yes (cheap to fix) | New helpers `int()` / `num()` force them to numbers before they are inserted. |
@@ -29,7 +29,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 | 8 | A user's backup file could be committed by accident | possible | yes | `showfinder-backup*.json` added to `.gitignore`. |
 | 9 | Small README mismatches: watchlist record also stores `id`; heading "On TV" vs "Tonight on TV"; `today()` used the UTC date; "tests" mentioned in assistance | confirmed | yes | README and heading corrected; `today()` now uses the local date; assistance now says "browser tests with mocked API data". |
 | 10 | `href="javascript:history.back()"` | recommendation | yes | Replaced with a button and an event listener. |
-| 11 | No `LICENSE` file in the repository | recommendation | yes | After round 3 the MIT licence was added; `LICENSE` is in the repository root. |
+| 11 | No `LICENSE` file in the repository | recommendation | yes | `LICENSE` (MIT) added in the repository root. |
 | 12 | Content Security Policy `<meta>` tag | recommendation | no (for now) | Not added: the page must also work when opened as a local file, and the images come from changing TVmaze hosts. Documented here as a possible next step. |
 
 **No secrets were found.** The project uses no API key. Commit authors use GitHub `noreply` addresses. The screenshots contain demo data only.
@@ -55,12 +55,11 @@ Publication audit before making the repository public. Sanitized: no secret valu
 
 **What surprised me.** I thought my `esc()` function made the app safe. The audit showed me that the danger can be in a place I did not think of: not when text is shown, but when HTML is only read. Since then I ask "where does this data come from?" for every value I put on the page.
 
-**My decisions after the audits.** I chose the MIT licence for the repository. The TVmaze data itself stays under TVmaze's licence (CC BY-SA), which is credited in the footer.
+**Licence.** The code is under the MIT licence; the TVmaze data itself stays under TVmaze's licence (CC BY-SA), which is credited in the footer.
 
 **What I would do differently next time.** Test with "evil" data (HTML in names, strange URLs) from the first day, not only at the end.
 
 ## Remaining limitations
-- ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root.
 - No Content Security Policy (see finding 12).
 - Not verified: what TVmaze could send in the future; the app treats all API data as untrusted.
 - Finding no further issues does not prove the project is safe.

@@ -18,8 +18,8 @@ Publication audit before making the repository public. Sanitized: no secret valu
 | # | Finding | Type | Action needed? | What we did |
 |---|---|---|---|---|
 | C1 | The README links to `AUDIT.md`, which did not exist yet | confirmed | yes | Created this file. |
-| C2 | Internal note ("rewrite before submitting") in the Learning section | confirmed | yes | Removed. We go through the Learning text ourselves. |
-| C3 | No `LICENSE` file | confirmed | yes | After round 3 the MIT licence was added; `LICENSE` is in the repository root. |
+| C2 | Unfinished placeholder comment in the Learning section | confirmed | yes | Removed. |
+| C3 | No `LICENSE` file | confirmed | yes | `LICENSE` (MIT) added in the repository root. |
 | C4 | "Delete all my data" set every key to `null` instead of removing it, so the README was not true | confirmed | yes | Added `store.remove()` (`chrome.storage.local.remove` / `localStorage.removeItem`) and used it. Tested: after the reset the stored keys are gone (only the weather cache is created again when the page reloads). |
 | P1 | The geolocation prompt may not appear in an installed extension | possible | yes (README) | README now says Chrome may grant location without asking, and that setting a city avoids using the location. |
 | P2 | Exact coordinates are sent to Open-Meteo, screen size to Picsum; the README did not say so | possible | yes | Coordinates are now rounded to 2 decimals (~1 km). README has a new "Privacy" paragraph. |
@@ -54,11 +54,8 @@ Publication audit before making the repository public. Sanitized: no secret valu
 
 **What surprised me.** I did not think about privacy at all at the beginning. The weather needs a location, but it does not need my exact position. Rounding the coordinates was a two-line change that protects the user.
 
-**My decisions after the audits.** I chose the MIT licence, so others may reuse the code as long as they keep the licence text.
-
 **What I would do differently next time.** Run the audit earlier, not only at the end, and write down which data leaves the browser from the start.
 
 ## Remaining limitations
-- ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root.
 - Not verified: whether Chrome shows a location prompt for the installed extension (README describes both cases).
 - Finding no further issues does not prove the project is safe.

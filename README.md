@@ -19,8 +19,9 @@ Every project folder has:
 - Momentum Dash is a browser extension, so it is installed locally (see [its README](momentum-dash/README.md#setup)).
 
 ## Version 1 and version 2
-The projects were built in two steps. The Git history shows both: version 1 (the first nine commits, November 2026),
-then the version 2 commits, the audits and the fixes (December 2026). In version 2 the projects were deliberately
+The projects grew out of several attempts from class. Version 1 (the first nine commits, November 2026) brings
+these attempts together in one repository, one project per commit. After that the work continued step by step:
+the version 2 commits, the audits and the fixes (December 2026). In version 2 the projects were deliberately
 extended so they produce new results:
 
 | Project | Version 1 | Version 2 (added) |

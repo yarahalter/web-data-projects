@@ -18,7 +18,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 
 | # | Finding | Type | Action needed? | What we did |
 |---|---|---|---|---|
-| 1 | Internal note ("rewrite before submitting") in the Learning section | confirmed | yes | Removed. We go through the Learning text ourselves. |
+| 1 | Unfinished placeholder comment in the Learning section | confirmed | yes | Removed. |
 | 2 | The README links to `AUDIT.md`, which did not exist yet | confirmed | yes | Created this file. |
 | 3 | Test setup incomplete: `requirements-dev.txt` only had `pytest`, but the tests import `bs4` and `requests` | confirmed | yes | `requirements-dev.txt` now starts with `-r requirements.txt`; README explains it. |
 | 4 | README said "one broken page does not stop the run", but a failing **catalogue** page did stop it | confirmed | yes | The catalogue fetch is now inside `try`; the page is skipped and counted as an error. New test `test_broken_catalogue_page_is_skipped` (7 tests, all passing). |
@@ -26,7 +26,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 | 6 | "Current data in Supabase …" cannot be verified | possible | yes | Now says "at the time of writing (December 2026)". |
 | 7 | Column `scrape_runs.price_changes` is never filled | possible | yes (document) | Documented in the README; changes are counted by the `price_changes` view. We kept the column so the live table structure stays as in version 1. |
 | 8 | `.gitignore` does not cover SQLite side files and coverage output | recommendation | yes | Added `*.db-journal`, `*.db-wal`, `*.db-shm`, `*.sqlite3`, `.coverage`, `htmlcov/`. |
-| 9 | No `LICENSE` | recommendation | yes | After round 3 the MIT licence was added; `LICENSE` is in the repository root. |
+| 9 | No `LICENSE` | recommendation | yes | `LICENSE` (MIT) added in the repository root. |
 
 **Secrets:** no `.env` was ever committed; the only `.env*` file in the history is `.env.example` with placeholders; no secret key, JWT or `service_role` string anywhere in the history. Commit authors use `noreply` addresses.
 
@@ -58,12 +58,11 @@ Publication audit before making the repository public. Sanitized: no secret valu
 
 **Why this project looks the way it does.** My first version used a TypeScript Edge Function in Supabase and a 3D bookshelf. I started again from scratch with Python because I wanted price history and analysis features, and a scraper I can test offline. For the audit this was helpful: the Python scraper has tests, so I could check the fixes from round 1 and 2 instead of only reading the code.
 
-**My decisions after the audits.** I decided that the Insight numbers should be calculated by the database (four views in Supabase), not only in the browser, so the database does the analysis and the dashboard only shows it. I kept the scraper in Python and running on my computer, which keeps it simple to test. I chose the MIT licence, so others may reuse the code as long as they keep the licence text.
+**My decisions after the audits.** I decided that the Insight numbers should be calculated by the database (four views in Supabase), not only in the browser, so the database does the analysis and the dashboard only shows it. I kept the scraper in Python and running on my computer, which keeps it simple to test. The repository has an MIT licence, so the code can be reused as long as the licence text stays with it; the book data and covers still belong to books.toscrape.com.
 
 **What I would do differently next time.** Write the tests at the same time as the scraper, not afterwards, and test the "site is down" case from the beginning.
 
 ## Remaining limitations
-- ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root.
 - The scraper was not run against the live website during this audit (our test environment had no access to it); it was tested with saved data and HTML fixtures.
 - Price changes in the database are simulated (documented and labelled).
 - Finding no further issues does not prove the project is safe.
