@@ -56,6 +56,8 @@ Publication audit before making the repository public. Sanitized: no secret valu
 
 **What I decided not to change.** The column `scrape_runs.price_changes` is never filled. I kept it and documented it, because removing it would change the structure of the live database that the dashboard already uses.
 
+**Why this project looks the way it does.** My first version used a TypeScript Edge Function in Supabase and a 3D bookshelf. I started again from scratch with Python because I wanted price history and analysis features, and a scraper I can test offline. For the audit this was helpful: the Python scraper has tests, so I could check the fixes from round 1 and 2 instead of only reading the code.
+
 **My decisions after the audits.** I decided that the Insight numbers should be calculated by the database (four views in Supabase), not only in the browser, so the database does the analysis and the dashboard only shows it. I kept the scraper in Python and running on my computer, which keeps it simple to test. I chose the MIT licence, so others may reuse the code as long as they keep the licence text.
 
 **What I would do differently next time.** Write the tests at the same time as the scraper, not afterwards, and test the "site is down" case from the beginning.
