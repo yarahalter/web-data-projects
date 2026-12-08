@@ -132,7 +132,10 @@ def scrape(max_pages=None, limit=None, delay=0.5):
         failed_in_a_row = 0
         if soup is None:  # past the last page
             break
-        for link in book_links(soup, page_url):
+        links = book_links(soup, page_url)
+        if not links:  # a page without books also means "past the last page"
+            break
+        for link in links:
             if limit and len(books) >= limit:
                 return books, errors, page
             try:

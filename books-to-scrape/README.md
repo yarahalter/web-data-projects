@@ -32,7 +32,7 @@ Version 1 only answered *"how do prices change?"*. In version 2 we added differe
 ## Data collection
 `scraper/books_scraper.py` (Python, `requests` + `BeautifulSoup`):
 
-1. Goes through the catalogue pages `catalogue/page-1.html` … `page-50.html` (stops at the first 404).
+1. Goes through the catalogue pages `catalogue/page-1.html` … `page-50.html`. It stops at the first 404 or at a page without books, and also if 3 catalogue pages in a row fail (site or network down).
 2. On each page, collects the 20 links to the book detail pages.
 3. Opens every detail page and extracts: **UPC** (unique product code), title, category (from the breadcrumb), star rating (CSS class `star-rating Three` → 3), price incl. tax, availability and stock count (`In stock (22 available)` → 22), number of reviews, description and image URL.
 

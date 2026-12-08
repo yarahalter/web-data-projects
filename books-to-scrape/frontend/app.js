@@ -115,8 +115,8 @@ function render() {
   const list = filtered();
   $("count").textContent = `${list.length} books`;
   $("grid").innerHTML = list.slice(0, shown).map((b) => `
-    <article class="book" data-id="${b.book_id}" tabindex="0">
-      <div class="cover"><img src="${esc(safeUrl(b.image_url))}" alt="" loading="lazy"><span class="badge abc-${b.abc_class}">${b.abc_class}</span></div>
+    <article class="book" data-id="${Number(b.book_id)}" tabindex="0">
+      <div class="cover"><img src="${esc(safeUrl(b.image_url))}" alt="" loading="lazy"><span class="badge abc-${esc(b.abc_class)}">${esc(b.abc_class)}</span></div>
       <h3>${esc(b.title)}</h3>
       <p class="meta">${esc(b.category)} · <span class="stars">${stars(b.rating)}</span></p>
       <p class="price">${gbp.format(b.current_price)} ${b.last_price !== null && b.last_price !== b.current_price ? `<s>${gbp.format(b.last_price)}</s>` : ""}</p>
@@ -146,7 +146,7 @@ async function openDetail(id) {
             <div><dt>Last price</dt><dd>${b.last_price !== null ? gbp.format(b.last_price) : "–"}</dd></div>
             <div><dt>Stock</dt><dd>${b.stock_count}</dd></div>
             <div><dt>Inventory value</dt><dd>${gbp.format(b.inventory_value)}</dd></div>
-            <div><dt>ABC class</dt><dd>${b.abc_class}</dd></div>
+            <div><dt>ABC class</dt><dd>${esc(b.abc_class)}</dd></div>
           </dl>
         </div>
       </div>

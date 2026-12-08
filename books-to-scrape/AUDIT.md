@@ -6,7 +6,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 - **Tool:** the coding assistant Claude (Anthropic), started in a fresh session with the folder `books-to-scrape/` as its root.
 - **Prompt:** the audit prompt from the submission guidelines, unchanged. We also asked it to search the whole Git history for a committed `.env` or secret key (without printing values) and to compare the README with the code.
 - **Rules given to the auditor:** read only; do not print secret values, modify files, run project code, commit or push.
-- **Round 1:** 8 December 2026, on commit `16296e1`. **Round 2:** after the fixes (see the end of this file).
+- **Round 1:** 8 December 2026, on commit `16296e1`. **Round 2:** on commit `43ac45b`. **Round 3:** on commit `08ed4e6`.
 
 ## What was checked
 - All project files, the root `.gitignore`, `git status` (clean; only ignored caches untracked), `git ls-files`.
@@ -31,5 +31,27 @@ Publication audit before making the repository public. Sanitized: no secret valu
 
 **Secrets:** no `.env` was ever committed; the only `.env*` file in the history is `.env.example` with placeholders; no secret key, JWT or `service_role` string anywhere in the history. Commit authors use `noreply` addresses.
 
-## Round 2 – check after the fixes
-See below.
+## Round 2 – repeated audit after the fixes
+- **When / how:** 8 December 2026, on commit `43ac45b` (after the fix commit `e5c5158`). Same audit prompt, new assistant session, read only. This time the auditor also had to check that every fix listed above is really in the code.
+- **Result for this project:**
+  - All round-1 fixes confirmed present (complete dev requirements, catalogue-page `try`, new test, README wording, `.gitignore` rules).
+  - **New confirmed bug caused by our round-1 fix:** if every catalogue page failed (site or network down) and no `--pages` limit was set, the scraper would loop forever. **Fixed** in `08ed4e6`: it stops after 3 failed catalogue pages in a row (`MAX_FAILED_PAGES`). New test `test_scraper_stops_when_every_page_fails`.
+  - Possible concern: `image_url` / `product_url` went into `src`/`href` without checking the scheme. **Fixed:** `safeUrl()` only allows `http(s)`.
+
+## Round 3 – short re-check
+- **When / how:** 8 December 2026, on commit `08ed4e6`, same rules. The auditor re-ran the checklist for all three projects and checked the round-2 fixes.
+- **Result:** all round-2 fixes present and correct; no confirmed security or secret issues. Remaining points are listed below.
+  - Possible concern: if the site ever answered every page number with HTTP 200 instead of 404, the loop would not end. **Fixed:** a page without book links now also ends the scrape. README updated.
+  - Possible concern: `abc_class` and `book_id` went into the HTML without escaping (they come from our own database). **Fixed:** escaped / forced to a number.
+
+## Our own checks
+- `python -m pytest tests`: **8 passed** (parsing, broken page, site down, SQLite idempotency, views, report, correlation).
+- End-to-end: a saved run (`--from-json`) → SQLite (`--sqlite`) → `analyse.py` → `insights.md` + 2 CSV files.
+- Dashboard browser test with test data: catalogue, CSV export (1,000 rows, quotes in titles escaped correctly), Insights tab, category sorting and filtering, detail view. No JavaScript errors.
+- Live Supabase project (read-only query): RLS on for `categories`, `books`, `scrape_runs`, `price_snapshots`; only `SELECT` policies for `anon`/`authenticated`; views `book_overview` and `price_changes` with `security_invoker=true`.
+
+## Remaining limitations
+- **No LICENSE yet** – to be chosen. **Consent** for a person's name in the root README – to be confirmed.
+- The scraper was not run against the live website during this audit (our test environment had no access to it); it was tested with saved data and HTML fixtures.
+- Price changes in the database are simulated (documented and labelled).
+- Finding no further issues does not prove the project is safe.
