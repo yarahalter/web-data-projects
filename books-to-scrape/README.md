@@ -26,7 +26,8 @@ Version 1 only answered *"how do prices change?"*. In version 2 we added differe
 |---|---|
 | Local SQLite database (`--sqlite`), re-import of saved runs (`--from-json`) | `scraper/sqlite_store.py`, `scraper/books_scraper.py` |
 | Report with category statistics, price/rating correlation, price bands, value picks → `insights.md` + 2 CSV files | `scraper/analyse.py` |
-| *Insights* tab in the dashboard (same calculations in JavaScript) and CSV export of the filtered list | `frontend/insights.js` |
+| Analysis views in Supabase (`catalogue_summary`, `rating_summary`, `category_stats`, `value_picks`) | `database/002_insights.sql` |
+| *Insights* tab in the dashboard (reads these views) and CSV export of the filtered list | `frontend/insights.js` |
 | Automated tests that run without internet (parsing, database, report) | `tests/` |
 
 ## Data collection
@@ -51,7 +52,7 @@ Three levels, each for a reason:
 | `data/books.db` (SQLite) | the same 4 tables as Supabase plus analysis views | works offline, no account, one file. Used by `analyse.py`. Not in Git (generated). |
 | Supabase (PostgreSQL) | the 4 tables, the views, row level security | hosted, so the public dashboard can read it from the browser. |
 
-### Schema (`database/001_schema.sql`, same tables in `scraper/sqlite_store.py`)
+### Schema (`database/001_schema.sql` + `002_insights.sql`, same tables and views in `scraper/sqlite_store.py`)
 ```
 categories (1) ──< books (1) ──< price_snapshots >── (1) scrape_runs
 ```
@@ -65,7 +66,9 @@ categories (1) ──< books (1) ──< price_snapshots >── (1) scrape_runs
 Design decisions:
 - **Price and stock are not in `books`**, because they change. One snapshot per run keeps the full history instead of overwriting it.
 - **UPC as natural key** (not title or URL). Books are *upserted* on UPC, so re-running the scraper never creates duplicates. The test `test_save_run_is_idempotent` checks this.
-- **Views compute the analysis on read** (`book_overview`, `price_changes` in Supabase; `latest_books`, `category_stats`, `rating_summary`, `value_picks` in SQLite), so results are never stored twice and always match the data.
+- **Views compute the analysis on read**, so results are never stored twice and always match the data:
+  - Supabase: `book_overview`, `price_changes` (prices) and `catalogue_summary`, `rating_summary`, `category_stats`, `value_picks` (insights);
+  - SQLite: `latest_books`, `category_stats`, `rating_summary`, `value_picks`.
 - **Security:** row level security is on in Supabase. The publishable key in `frontend/app.js` can only **read** (it is meant to be public). Only the scraper, with the secret key from `scraper/.env`, can write. `.env` is in `.gitignore`; only `.env.example` with placeholders is committed.
 
 Data in Supabase at the time of writing (December 2026): 1,000 books, 50 categories, 2 runs, 2,000 price snapshots.
@@ -108,7 +111,7 @@ python -m pytest tests                                # 8 tests
 ```
 
 **4. Your own Supabase project (optional):**
-1. Create a project on [supabase.com](https://supabase.com), open **SQL Editor**, paste `database/001_schema.sql` and run it (it drops and recreates the tables).
+1. Create a project on [supabase.com](https://supabase.com), open **SQL Editor**, run `database/001_schema.sql` (it drops and recreates the tables), then `database/002_insights.sql` (the insight views).
 2. Copy `scraper/.env.example` to `scraper/.env` and fill in the project URL and the **secret** key. Never commit `.env`.
 3. `python books_scraper.py --supabase` (add `--simulate-changes 0.2` on a second run to see price changes).
 4. In `frontend/app.js`, set `SUPABASE_URL` and `SUPABASE_KEY` (the **publishable** key) to your project.
@@ -121,7 +124,7 @@ python -m pytest tests                                # 8 tests
 ## Limitations and assistance
 - Price changes in the database are **simulated** (see above); real prices are static.
 - The scraper is started by hand; there is no schedule (cron, GitHub Actions).
-- The Supabase database does not have the new insight views: the dashboard computes them in the browser from `book_overview`, and the SQLite version has them as views. Both give the same numbers.
+- If the insight views are missing (own project without `002_insights.sql`), the dashboard calculates the same numbers in the browser instead and says so under the value list.
 - Not stored: price excl. tax and tax (always equal / £0 on this site).
 - Free Supabase projects pause after about a week without use. If the dashboard shows "Could not load data", the project has to be restored in the Supabase dashboard.
 - Covers and book data belong to books.toscrape.com, a sandbox site for practice.

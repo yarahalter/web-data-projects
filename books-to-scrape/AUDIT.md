@@ -23,11 +23,11 @@ Publication audit before making the repository public. Sanitized: no secret valu
 | 3 | Test setup incomplete: `requirements-dev.txt` only had `pytest`, but the tests import `bs4` and `requests` | confirmed | yes | `requirements-dev.txt` now starts with `-r requirements.txt`; README explains it. |
 | 4 | README said "one broken page does not stop the run", but a failing **catalogue** page did stop it | confirmed | yes | The catalogue fetch is now inside `try`; the page is skipped and counted as an error. New test `test_broken_catalogue_page_is_skipped` (7 tests, all passing). |
 | 5 | Real Supabase URL and **publishable** key in `frontend/app.js` | confirmed, intentional | check only | The publishable key is designed to be public. We checked the live project: row level security is **on** for all 4 tables, the only policies are `SELECT` for `anon`/`authenticated`, and both views use `security_invoker=true`. So the key can only read. The secret key is only in a local `.env` (ignored by Git). |
-| 6 | A person's name in the root README | possible | **ask** | Consent needed before submission. |
+| 6 | A person's name in the root README | possible | yes | The name and GitHub handle were removed from the README and the AUDIT files (after round 3). |
 | 7 | "Current data in Supabase …" cannot be verified | possible | yes | Now says "at the time of writing (December 2026)". |
-| 8 | Column `scrape_runs.price_changes` is never filled | possible | yes (document) | Documented in the README; changes are counted by the `price_changes` view. Dropping the column would need a change to the live database, which we did not want for this. |
+| 8 | Column `scrape_runs.price_changes` is never filled | possible | yes (document) | Documented in the README; changes are counted by the `price_changes` view. We kept the column so the live table structure stays as in version 1. |
 | 9 | `.gitignore` does not cover SQLite side files and coverage output | recommendation | yes | Added `*.db-journal`, `*.db-wal`, `*.db-shm`, `*.sqlite3`, `.coverage`, `htmlcov/`. |
-| 10 | No `LICENSE` | recommendation | **open** | A licence still has to be chosen. |
+| 10 | No `LICENSE` | recommendation | yes | After round 3 we chose the MIT licence (same as our first version); `LICENSE` is in the repository root. |
 
 **Secrets:** no `.env` was ever committed; the only `.env*` file in the history is `.env.example` with placeholders; no secret key, JWT or `service_role` string anywhere in the history. Commit authors use `noreply` addresses.
 
@@ -51,7 +51,8 @@ Publication audit before making the repository public. Sanitized: no secret valu
 - Live Supabase project (read-only query): RLS on for `categories`, `books`, `scrape_runs`, `price_snapshots`; only `SELECT` policies for `anon`/`authenticated`; views `book_overview` and `price_changes` with `security_invoker=true`.
 
 ## Remaining limitations
-- **No LICENSE yet** – to be chosen. **Consent** for a person's name in the root README – to be confirmed.
+- ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root (same licence as the first version).
+- ~~A person's name in the root README~~ – **resolved after round 3:** the name and GitHub handle were removed from all files.
 - The scraper was not run against the live website during this audit (our test environment had no access to it); it was tested with saved data and HTML fixtures.
 - Price changes in the database are simulated (documented and labelled).
 - Finding no further issues does not prove the project is safe.

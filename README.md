@@ -19,9 +19,7 @@ Every project folder has:
 - Momentum Dash is a browser extension, so it is installed locally (see [its README](momentum-dash/README.md#setup)).
 
 ## Version 1 and version 2
-
-Version 1 stays unchanged in the Git history.
-The task was to **modify** the projects. This repository is the modified version: we kept the ideas that worked and
+Version 1 stays unchanged in the Git history. The task was to **modify** the projects. This repository is the modified version: we kept the ideas that worked and
 deliberately built different features, so the projects now produce different results:
 
 | Project | Other version (not in this repository) | This repository (version 2) |
@@ -67,3 +65,7 @@ see the `AUDIT.md` file in each folder.
 
 ## Assistance
 Built with help from the AI assistant Claude (Anthropic). Details are in the "Limitations and assistance" section of each README.
+
+## License
+Code: [MIT License](LICENSE). Data and images belong to their sources: books.toscrape.com (sandbox site for scraping practice),
+TVmaze (CC BY-SA 4.0), Open-Meteo, Picsum Photos.

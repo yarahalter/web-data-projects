@@ -1,7 +1,12 @@
-// Insights tab: new questions about the catalogue, computed in the browser from
-// the rows app.js already loaded (book_overview). The same numbers are produced
-// offline by scraper/analyse.py from the SQLite database.
-// Uses the helpers $, esc, gbp, stars from app.js.
+// Insights tab: new questions about the catalogue.
+// The numbers come from four views in Supabase (database/002_insights.sql):
+//   catalogue_summary, rating_summary, category_stats, value_picks
+// so the database does the analysis and the browser only shows it. Only the price
+// bands are counted here, from the rows app.js already loaded. If the views are
+// missing (e.g. own project without 002_insights.sql), the same numbers are
+// calculated in the browser as a fallback. scraper/analyse.py makes the same
+// report offline from SQLite.
+// Uses the helpers $, esc, gbp, stars, api, safeUrl from app.js.
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b), m = Math.floor(s.length / 2);
@@ -47,28 +52,67 @@ function bars(rows, fmt) {
 }
 
 let catSort = { key: "books", dir: -1 };
+let insights = null;   // results of the four views, loaded once
 
-function renderInsights() {
+// load the views; fall back to calculating in the browser if they do not exist
+async function loadInsights(list) {
+  try {
+    const [[summary], ratings, cats, top] = await Promise.all([
+      api("catalogue_summary?select=*"),
+      api("rating_summary?select=*&order=rating"),
+      api("category_stats?select=*"),
+      api("value_picks?select=book_id,title,category,rating,current_price,image_url,value_score&order=value_score.desc,title&limit=10")
+    ]);
+    return {
+      source: "Supabase views",
+      summary: { avg: +summary.avg_price, median: +summary.median_price, avgRating: +summary.avg_rating, corr: summary.price_rating_corr === null ? null : +summary.price_rating_corr },
+      ratings: ratings.filter((x) => x.rating).map((x) => ({ rating: x.rating, avg: +x.avg_price, n: x.books })),
+      cats: cats.map((c) => ({ category: c.category, books: c.books, avg_price: +c.avg_price, min: +c.min_price, max: +c.max_price,
+        avg_rating: +c.avg_rating, five_pct: +c.five_star_pct, stock: c.total_stock })),
+      top: top.map((b) => ({ ...b, current_price: +b.current_price, value_score: +b.value_score }))
+    };
+  } catch {
+    const prices = list.map((b) => b.current_price);
+    const rated = list.filter((b) => b.rating);
+    return {
+      source: "calculated in the browser",
+      summary: { avg: prices.reduce((a, b) => a + b, 0) / prices.length, median: median(prices),
+        avgRating: rated.reduce((a, b) => a + b.rating, 0) / rated.length,
+        corr: correlation(rated.map((b) => b.current_price), rated.map((b) => b.rating)) },
+      ratings: [1, 2, 3, 4, 5].map((s) => {
+        const xs = list.filter((b) => b.rating === s).map((b) => b.current_price);
+        return { rating: s, avg: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0, n: xs.length };
+      }),
+      cats: categoryStats(list),
+      top: [...list].sort((a, b) => valueScore(b) - valueScore(a) || a.title.localeCompare(b.title)).slice(0, 10)
+        .map((b) => ({ ...b, value_score: valueScore(b) }))
+    };
+  }
+}
+
+async function renderInsights() {
   const list = books.filter((b) => b.current_price !== null);
   if (!list.length) return;
+  if (!insights) {
+    $("ins-corr").textContent = "Loading …";
+    insights = await loadInsights(list);
+  }
+  const { summary, ratings, top, source } = insights;
   const prices = list.map((b) => b.current_price);
-  const rated = list.filter((b) => b.rating);
-  const r = correlation(rated.map((b) => b.current_price), rated.map((b) => b.rating));
+  const r = summary.corr;
 
   $("ins-stats").innerHTML = [
-    ["Average price", gbp.format(prices.reduce((a, b) => a + b, 0) / prices.length)],
-    ["Median price", gbp.format(median(prices))],
+    ["Average price", gbp.format(summary.avg)],
+    ["Median price", gbp.format(summary.median)],
     ["Cheapest", gbp.format(Math.min(...prices))],
     ["Most expensive", gbp.format(Math.max(...prices))],
-    ["Average rating", (rated.reduce((a, b) => a + b.rating, 0) / rated.length).toFixed(2) + " ★"],
+    ["Average rating", summary.avgRating.toFixed(2) + " ★"],
     ["Price ↔ rating", r === null ? "–" : r.toFixed(3)]
   ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  $("ins-source").textContent = `Source: ${source}.`;
 
   // average price per star rating
-  const byRating = [1, 2, 3, 4, 5].map((s) => {
-    const xs = list.filter((b) => b.rating === s).map((b) => b.current_price);
-    return { label: stars(s), value: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0, n: xs.length };
-  });
+  const byRating = ratings.map((x) => ({ label: stars(x.rating), value: x.avg, n: x.n }));
   $("ins-corr").textContent = `Correlation between price and rating: ${r === null ? "–" : r.toFixed(3)}, ${describeCorr(r)}. ` +
     "Average price per star rating:";
   $("ins-rating").innerHTML = bars(byRating, (x) => `${gbp.format(x.value)} <small>(${x.n})</small>`);
@@ -81,12 +125,11 @@ function renderInsights() {
   $("ins-bands").innerHTML = bars(bands, (x) => `${x.value} <small>(${Math.round((x.value / list.length) * 100)}%)</small>`);
 
   // top 10 value picks
-  const top = [...list].sort((a, b) => valueScore(b) - valueScore(a) || a.title.localeCompare(b.title)).slice(0, 10);
   $("ins-value").innerHTML = top.map((b) => `
     <li class="book" data-id="${Number(b.book_id)}" tabindex="0">
       <img src="${esc(safeUrl(b.image_url))}" alt="" loading="lazy">
       <div><b>${esc(b.title)}</b><span class="meta">${esc(b.category)} · <span class="stars">${stars(b.rating)}</span> · ${gbp.format(b.current_price)}</span></div>
-      <span class="score">${valueScore(b).toFixed(2)}</span>
+      <span class="score">${b.value_score.toFixed(2)}</span>
     </li>`).join("");
 
   renderCategoryTable();
@@ -95,16 +138,16 @@ function renderInsights() {
 function renderCategoryTable() {
   const cols = [["category", "Category"], ["books", "Books"], ["avg_price", "Avg price"], ["min", "Min"], ["max", "Max"],
     ["avg_rating", "Avg rating"], ["five_pct", "5-star"], ["stock", "Stock"]];
-  const rows = categoryStats(books.filter((b) => b.current_price !== null)).sort((a, b) => {
+  const rows = [...insights.cats].sort((a, b) => {
     const x = a[catSort.key], y = b[catSort.key];
     return (typeof x === "string" ? x.localeCompare(y) : x - y) * catSort.dir;
   });
   $("ins-cats").innerHTML = `<thead><tr>${cols.map(([k, t]) =>
     `<th><button data-sort="${k}" aria-sort="${catSort.key === k ? (catSort.dir < 0 ? "descending" : "ascending") : "none"}">${t}${catSort.key === k ? (catSort.dir < 0 ? " ↓" : " ↑") : ""}</button></th>`).join("")}</tr></thead>
     <tbody>${rows.map((c) => `<tr>
-      <td><button class="link-btn" data-cat="${esc(c.category)}">${esc(c.category)}</button></td><td>${c.books}</td>
+      <td><button class="link-btn" data-cat="${esc(c.category)}">${esc(c.category)}</button></td><td>${Number(c.books)}</td>
       <td>${gbp.format(c.avg_price)}</td><td>${gbp.format(c.min)}</td><td>${gbp.format(c.max)}</td>
-      <td>${c.avg_rating.toFixed(2)}</td><td>${Math.round(c.five_pct)}%</td><td>${c.stock}</td></tr>`).join("")}</tbody>`;
+      <td>${c.avg_rating.toFixed(2)}</td><td>${Math.round(c.five_pct)}%</td><td>${Number(c.stock)}</td></tr>`).join("")}</tbody>`;
 }
 
 // ------------------------------------------------------------------ CSV export of the current filter
