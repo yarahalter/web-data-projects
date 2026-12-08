@@ -1,5 +1,5 @@
 // ShowFinder - a small single-page app on top of the TVmaze API.
-// Views: #/ (search), #/show/<id> (details), #/schedule, #/watchlist
+// Views: #/ (search), #/show/<id> (details), #/upnext, #/schedule, #/watchlist
 const view = document.getElementById("view");
 
 // ------------------------------------------------------------------ helpers
@@ -65,6 +65,7 @@ view.addEventListener("click", (e) => {
     b.textContent = on ? "✓ On watchlist" : "+ Watchlist";
   });
   if (location.hash === "#/watchlist" && !on) renderWatchlist();
+  if (location.hash === "#/upnext" && !on) renderUpNext();
 });
 
 // ------------------------------------------------------------------ views
@@ -109,6 +110,9 @@ async function renderShow(id) {
     const next = show._embedded?.nextepisode;
     const seasons = groupBy(episodes || [], (e) => e.season);
     const saved = watchlist.has(show.id);
+    const aired = (episodes || []).filter(isAired);
+    tracker.remember(show, aired.length);
+    currentShow = { show, seasons };
 
     view.innerHTML = `
       <a class="back" href="javascript:history.back()">← Back</a>
@@ -122,21 +126,86 @@ async function renderShow(id) {
           <p class="summary">${esc(plain(show.summary))}</p>
           ${next ? `<p class="next">Next episode: <b>S${next.season}E${next.number} “${esc(next.name)}”</b> on ${esc(next.airdate)}</p>` : ""}
           <button class="wl-btn ${saved ? "on" : ""}" data-wl="${show.id}">${saved ? "✓ On watchlist" : "+ Watchlist"}</button>
-          ${show.officialSite ? `<a class="ext" href="${esc(show.officialSite)}" target="_blank" rel="noopener">Official site ↗</a>` : ""}
+          ${show.officialSite && /^https?:\/\//.test(show.officialSite) ? `<a class="ext" href="${esc(show.officialSite)}" target="_blank" rel="noopener">Official site ↗</a>` : ""}
+          <div id="show-progress">${progressBar(show.id)}</div>
         </div>
       </section>
+
+      ${seasonChart(seasons)}
 
       ${cast.length ? `<h2>Cast</h2><div class="cast">${cast.slice(0, 12).map((c) => `
         <figure>${c.person.image ? `<img src="${esc(c.person.image.medium)}" alt="" loading="lazy">` : `<div class="noimg"></div>`}
           <figcaption><b>${esc(c.person.name)}</b><span>${esc(c.character.name)}</span></figcaption></figure>`).join("")}</div>` : ""}
 
-      <h2>Episodes <small>${(episodes || []).length} in ${seasons.size} seasons</small></h2>
-      ${[...seasons].map(([n, eps], i) => `
-        <details ${i === seasons.size - 1 ? "open" : ""}>
-          <summary>Season ${n} <small>${eps.length} episodes</small></summary>
-          <ol class="episodes">${eps.map((e) => `<li><span class="ep">E${e.number ?? "–"}</span> ${esc(e.name)} <time>${esc(e.airdate || "")}</time></li>`).join("")}</ol>
-        </details>`).join("")}`;
+      <h2>Episodes <small>${(episodes || []).length} in ${seasons.size} seasons · tick what you have watched</small></h2>
+      <div id="seasons">${seasonList(show.id, seasons)}</div>`;
   } catch (err) { failed(err); }
+}
+
+// ------------------------------------------------------------------ episode tracking (tracker.js)
+let currentShow = null;
+const isAired = (e) => e.airdate && e.airdate <= today();
+
+function seasonList(showId, seasons) {
+  // open the first season that still has unwatched aired episodes (or the last season)
+  const list = [...seasons];
+  const openSeason = (list.find(([, eps]) => eps.some((e) => isAired(e) && !tracker.isWatched(showId, e.id))) || list[list.length - 1] || [])[0];
+  return list.map(([n, eps]) => {
+    const aired = eps.filter(isAired);
+    const done = aired.filter((e) => tracker.isWatched(showId, e.id)).length;
+    return `<details ${n === openSeason ? "open" : ""} data-season="${n}">
+      <summary>Season ${n} <small>${done} / ${aired.length} watched${eps.length > aired.length ? ` · ${eps.length - aired.length} upcoming` : ""}</small></summary>
+      ${aired.length ? `<button class="wl-btn small season-btn" data-season-toggle="${n}">${done === aired.length ? "Unmark season" : "Mark season as watched"}</button>` : ""}
+      <ol class="episodes">${eps.map((e) => `<li class="${tracker.isWatched(showId, e.id) ? "seen" : ""}">
+        <input type="checkbox" data-ep="${e.id}" ${tracker.isWatched(showId, e.id) ? "checked" : ""} ${isAired(e) ? "" : "disabled"}
+          aria-label="Watched: S${n}E${e.number ?? "?"} ${esc(e.name)}">
+        <span class="ep">E${e.number ?? "–"}</span> ${esc(e.name)}
+        ${e.rating?.average ? `<span class="ep-rating">★ ${e.rating.average}</span>` : ""}
+        <time>${esc(e.airdate || "TBA")}</time></li>`).join("")}</ol>
+    </details>`;
+  }).join("");
+}
+
+function refreshProgress() {
+  const { show, seasons } = currentShow;
+  const open = [...document.querySelectorAll("#seasons details[open]")].map((d) => d.dataset.season);
+  document.getElementById("seasons").innerHTML = seasonList(show.id, seasons);
+  document.querySelectorAll("#seasons details").forEach((d) => { d.open = open.includes(d.dataset.season); });
+  document.getElementById("show-progress").innerHTML = progressBar(show.id);
+}
+
+view.addEventListener("change", (e) => {
+  const box = e.target.closest("[data-ep]");
+  if (!box || !currentShow) return;
+  tracker.set(currentShow.show.id, [Number(box.dataset.ep)], box.checked);
+  refreshProgress();
+});
+view.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-season-toggle]");
+  if (!btn || !currentShow) return;
+  const { show, seasons } = currentShow;
+  const aired = (seasons.get(Number(btn.dataset.seasonToggle)) || []).filter(isAired);
+  const allDone = aired.every((ep) => tracker.isWatched(show.id, ep.id));
+  tracker.set(show.id, aired.map((ep) => ep.id), !allDone);
+  refreshProgress();
+});
+
+// average episode rating per season, as a small bar chart
+function seasonChart(seasons) {
+  const rows = [...seasons].map(([n, eps]) => {
+    const r = eps.map((e) => e.rating?.average).filter(Boolean);
+    return { n, avg: r.length ? r.reduce((a, b) => a + b, 0) / r.length : null, count: r.length };
+  }).filter((x) => x.avg !== null);
+  if (rows.length < 2) return "";
+  const best = rows.reduce((a, b) => (b.avg > a.avg ? b : a));
+  const min = Math.max(0, Math.floor(Math.min(...rows.map((x) => x.avg))) - 1);
+  return `<h2>Season ratings <small>average TVmaze rating of the episodes · best: season ${best.n} (${best.avg.toFixed(2)})</small></h2>
+    <div class="season-chart" role="img" aria-label="Average episode rating per season">
+      ${rows.map((x) => `<div class="sc-col ${x === best ? "best" : ""}" title="Season ${x.n}: ${x.avg.toFixed(2)} (${x.count} rated episodes)">
+        <span class="sc-val">${x.avg.toFixed(1)}</span>
+        <span class="sc-bar" style="height:${Math.max(4, ((x.avg - min) / (10 - min)) * 100)}%"></span>
+        <span class="sc-label">S${x.n}</span></div>`).join("")}
+    </div>`;
 }
 
 function groupBy(list, key) {
@@ -182,9 +251,61 @@ async function renderSchedule() {
 
 function renderWatchlist() {
   const shows = watchlist.all();
-  view.innerHTML = `<h1>My watchlist</h1>${shows.length
-    ? `<p class="count">${shows.length} shows · saved in this browser</p><div class="grid">${shows.map((s) => card(s, s.status ? `<p class="meta">${esc(s.status)}</p>` : "")).join("")}</div>`
+  view.innerHTML = `<h1>My watchlist</h1>
+    <div class="backup">
+      <button class="wl-btn small" id="export-btn">Export backup (JSON)</button>
+      <label class="wl-btn small">Import backup <input type="file" id="import-file" accept="application/json,.json" hidden></label>
+      <span class="meta" id="backup-msg">Your watchlist and watched episodes are saved in this browser only.</span>
+    </div>
+    ${shows.length
+    ? `<p class="count">${shows.length} shows</p><div class="grid">${shows.map((s) =>
+        card(s, `${s.status ? `<p class="meta">${esc(s.status)}</p>` : ""}${progressBar(s.id)}`)).join("")}</div>`
     : `<p class="status">Your watchlist is empty. <a href="#/">Search for a show</a> and click “+ Watchlist”.</p>`}`;
+
+  document.getElementById("export-btn").addEventListener("click", exportBackup);
+  document.getElementById("import-file").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const n = importBackup(await file.text());
+      renderWatchlist();
+      document.getElementById("backup-msg").textContent = `Imported ${n} shows.`;
+    } catch (err) {
+      document.getElementById("backup-msg").textContent = `Import failed: ${err.message}`;
+    }
+  });
+}
+
+// ------------------------------------------------------------------ up next: what to watch next on the watchlist
+async function renderUpNext() {
+  const shows = watchlist.all();
+  view.innerHTML = `<h1>Up next</h1><p class="count">For every show on your watchlist: the next episode you have not watched yet, and when the next new episode airs.</p><div id="upnext"></div>`;
+  const box = document.getElementById("upnext");
+  if (!shows.length) { box.innerHTML = `<p class="status">Add shows to your watchlist first.</p>`; return; }
+  box.innerHTML = `<p class="status">Checking ${shows.length} shows …</p>`;
+
+  const rows = [];
+  for (const s of shows) {           // one after the other, to stay below TVmaze's rate limit
+    try {
+      const [show, episodes] = await Promise.all([api.show(s.id), api.episodes(s.id)]);
+      if (!show) continue;
+      remember([show]);
+      const aired = (episodes || []).filter(isAired);
+      tracker.remember(show, aired.length);
+      const nextToWatch = aired.find((e) => !tracker.isWatched(show.id, e.id));
+      rows.push({ show, nextToWatch, nextAir: show._embedded?.nextepisode, left: aired.filter((e) => !tracker.isWatched(show.id, e.id)).length });
+    } catch { rows.push({ show: s, error: true }); }
+  }
+  // shows with a new episode coming soon first, then the ones with most left to watch
+  rows.sort((a, b) => (a.nextAir?.airdate || "9999").localeCompare(b.nextAir?.airdate || "9999") || b.left - a.left);
+  box.innerHTML = `<table class="schedule upnext"><thead><tr><th>Show</th><th>Continue with</th><th>Left</th><th>New episode</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr>
+      <td><a href="#/show/${r.show.id}">${esc(r.show.name)}</a>${progressBar(r.show.id)}</td>
+      <td>${r.error ? `<span class="status error">could not load</span>` : r.nextToWatch
+        ? `S${r.nextToWatch.season}E${r.nextToWatch.number ?? "?"} ${esc(r.nextToWatch.name)}` : `<span class="meta">all caught up ✓</span>`}</td>
+      <td>${r.error ? "" : r.left}</td>
+      <td>${r.nextAir ? `<b>${esc(r.nextAir.airdate)}</b> <span class="meta">S${r.nextAir.season}E${r.nextAir.number ?? "?"}</span>` : `<span class="meta">${esc(r.show.status === "Ended" ? "show ended" : "not announced")}</span>`}</td>
+    </tr>`).join("")}</tbody></table>`;
 }
 
 // ------------------------------------------------------------------ router
@@ -197,6 +318,7 @@ function route() {
   const showMatch = path.match(/^\/show\/(\d+)$/);
   if (showMatch) return renderShow(Number(showMatch[1]));
   if (path === "/schedule") { active("schedule"); return renderSchedule(); }
+  if (path === "/upnext") { active("upnext"); return renderUpNext(); }
   if (path === "/watchlist") { active("watchlist"); return renderWatchlist(); }
   active("search");
   return renderSearch();

@@ -11,6 +11,7 @@
     <a class="logo" href="#/">Show<b>Finder</b></a>
     <nav>
       <a href="#/" data-nav="search">Search</a>
+      <a href="#/upnext" data-nav="upnext">Up next</a>
       <a href="#/schedule" data-nav="schedule">Tonight on TV</a>
       <a href="#/watchlist" data-nav="watchlist">Watchlist <span class="badge" id="wl-count">0</span></a>
     </nav>
@@ -19,10 +20,11 @@
   <main id="view" aria-live="polite"></main>
 
   <footer class="foot">
-    Data from <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze API</a> (CC BY-SA). Watchlist is saved in your browser.
+    Data from <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze API</a> (CC BY-SA). Watchlist and watched episodes are saved in your browser.
   </footer>
 
   <script src="api.js"></script>
+  <script src="tracker.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
