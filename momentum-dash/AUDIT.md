@@ -6,7 +6,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 - **Tool:** the coding assistant Claude (Anthropic), started in a fresh session with the folder `momentum-dash/` as its root.
 - **Prompt:** the audit prompt from the submission guidelines, unchanged. We also asked it to check that the README matches the code (file names, storage keys, APIs, permissions).
 - **Rules given to the auditor:** read only; do not print secret values, modify files, run project code, commit or push.
-- **Round 1:** 8 December 2026, on commit `16296e1`. **Round 2:** on commit `43ac45b`. **Round 3:** on commit `08ed4e6`.
+- **Round 1:** 8 December 2026, on commit `ca8badb`. **Round 2:** on commit `312cead`. **Round 3:** on commit `c56df88`.
 
 ## What was checked
 - All 16 tracked files (code, `manifest.json`, icons, screenshots), the root `.gitignore`, `README.md` and `tools/take_screenshots.py`.
@@ -32,15 +32,15 @@ Publication audit before making the repository public. Sanitized: no secret valu
 **No secrets were found:** no API keys, tokens or `.env` files in the project or its history (all APIs used need no key). Commit authors use `noreply` addresses; the screenshots show demo data only.
 
 ## Round 2 – repeated audit after the fixes
-- **When / how:** 8 December 2026, on commit `43ac45b` (after the fix commit `e5c5158`). Same audit prompt, new assistant session, read only. This time the auditor also had to check that every fix listed above is really in the code.
+- **When / how:** 8 December 2026, on commit `312cead` (after the fix commit `27de719`). Same audit prompt, new assistant session, read only. This time the auditor also had to check that every fix listed above is really in the code.
 - **Result for this project:**
   - All round-1 fixes confirmed present (`store.remove()` used by the reset, coordinates rounded, quote uses the local date, `.gitignore` rules for `.pem`/`.crx`/`.zip`, README privacy and permissions paragraphs).
   - No `innerHTML` with user data; links only accept `http(s)`; the manifest only asks for `storage` and `geolocation`.
-  - Possible concerns: the README assistance line mentioned "tests" although there are no test files in this folder, and the privacy note did not say that Picsum also receives the date. **Fixed** in `08ed4e6`.
+  - Possible concerns: the README assistance line mentioned "tests" although there are no test files in this folder, and the privacy note did not say that Picsum also receives the date. **Fixed** in `c56df88`.
   - Recommendation (repository-wide): the screenshot workflow uses GitHub Actions by version tag, not by commit SHA. **Decision:** kept as is; the workflow uses no secrets and is only started by hand.
 
 ## Round 3 – short re-check
-- **When / how:** 8 December 2026, on commit `08ed4e6`, same rules. The auditor re-ran the checklist for all three projects and checked the round-2 fixes.
+- **When / how:** 8 December 2026, on commit `c56df88`, same rules. The auditor re-ran the checklist for all three projects and checked the round-2 fixes.
 - **Result:** all round-2 fixes present and correct; no confirmed security or secret issues. Remaining points are listed below.
 
 ## Our own checks
