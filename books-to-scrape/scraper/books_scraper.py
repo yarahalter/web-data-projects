@@ -5,7 +5,9 @@ books_scraper.py - scraper for https://books.toscrape.com (a sandbox site made f
 What it does
   1. Walks the catalogue pages and opens every book's detail page.
   2. Extracts UPC (stable ID), title, category, rating, price, stock, reviews, description, image.
-  3. Saves each run locally (data/run_<id>.json) and, with --supabase, uploads it:
+  3. Saves each run locally (data/run_<id>.json) and stores it in a database:
+       --sqlite   local SQLite file data/books.db (no account needed, see analyse.py)
+       --supabase hosted PostgreSQL, used by the web dashboard
        categories       -> one row per category
        books            -> one row per book, upserted on UPC (no duplicates)
        scrape_runs      -> one row per run (the run log)
@@ -19,6 +21,8 @@ Install:   pip install -r requirements.txt
 Examples:
     python books_scraper.py --limit 5                 # quick test: 5 books, no upload
     python books_scraper.py --pages 3                 # first 3 catalogue pages (60 books)
+    python books_scraper.py --sqlite                  # all 1000 books -> data/books.db
+    python analyse.py                                 # report from data/books.db
     python books_scraper.py --supabase                # all 1000 books + upload
     python books_scraper.py --supabase --simulate-changes 0.2
 """
@@ -153,7 +157,16 @@ def main():
                    help="randomly change this share of prices (0-1), flagged as simulated")
     p.add_argument("--out", default="data", help="folder for the local JSON copy")
     p.add_argument("--supabase", action="store_true", help="upload the run to Supabase (needs .env)")
+    p.add_argument("--sqlite", nargs="?", const="data/books.db", metavar="PATH",
+                   help="save the run in a local SQLite database (default data/books.db)")
+    p.add_argument("--from-json", metavar="FILE",
+                   help="do not scrape: load a saved run_<id>.json and store it again")
     args = p.parse_args()
+
+    if args.from_json:
+        saved = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
+        store(saved["run"], saved["books"], args)
+        return
 
     run = {
         "id": uuid.uuid4().hex[:12],
@@ -180,9 +193,19 @@ def main():
     out_file.write_text(json.dumps({"run": run, "books": books}, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\n{len(books)} books, {errors} errors, {simulated} simulated changes -> {out_file}")
 
+    store(run, books, args)
+
+
+def store(run, books, args):
+    """Write the run to the database(s) chosen on the command line."""
+    if args.sqlite:
+        from sqlite_store import save_run  # same folder, standard library only
+        save_run(run, books, args.sqlite)
     if args.supabase:
         from supabase_upload import upload  # same folder
         upload(run, books)
+    if not (args.sqlite or args.supabase):
+        print("Tip: add --sqlite to store the run in a local database, then run analyse.py")
 
 
 if __name__ == "__main__":
