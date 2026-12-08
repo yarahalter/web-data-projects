@@ -54,7 +54,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 
 **What surprised me.** I did not think about privacy at all at the beginning. The weather needs a location, but it does not need my exact position. Rounding the coordinates was a two-line change that protects the user.
 
-**My decisions after the audits.** I chose the MIT licence, so others may reuse the code as long as they keep the licence text. I also removed every personal name from the repository and from the Git history, because the repository is public and personal data does not belong there.
+**My decisions after the audits.** I chose the MIT licence, so others may reuse the code as long as they keep the licence text.
 
 **What I would do differently next time.** Run the audit earlier, not only at the end, and write down which data leaves the browser from the start.
 

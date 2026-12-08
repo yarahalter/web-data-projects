@@ -55,7 +55,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 
 **What surprised me.** I thought my `esc()` function made the app safe. The audit showed me that the danger can be in a place I did not think of: not when text is shown, but when HTML is only read. Since then I ask "where does this data come from?" for every value I put on the page.
 
-**My decisions after the audits.** I chose the MIT licence for the repository. The TVmaze data itself stays under TVmaze's licence (CC BY-SA), which is credited in the footer. I removed every personal name from the repository and its history.
+**My decisions after the audits.** I chose the MIT licence for the repository. The TVmaze data itself stays under TVmaze's licence (CC BY-SA), which is credited in the footer.
 
 **What I would do differently next time.** Test with "evil" data (HTML in names, strange URLs) from the first day, not only at the end.
 
