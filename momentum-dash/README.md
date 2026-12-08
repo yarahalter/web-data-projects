@@ -1,63 +1,85 @@
 # Momentum Dash replica
 
-## Purpose
-My own version of the [Momentum](https://momentumdash.com/) browser extension. It replaces Chrome's
-new tab page with a calm personal dashboard:
+![New tab page](screenshots/newtab.png)
 
-- large **clock** and a **greeting** with your name ("Good evening, Yara.")
-- **daily focus**: one main goal for today that you can tick off; it resets the next day
-- **to-do list** in a small panel (add, tick off, delete)
-- current **weather** for your location
-- a **quote of the day**
-- a new full-screen **background photo** every day
+| Links, to-dos and forecast | Settings |
+|---|---|
+| ![Panels](screenshots/panels.png) | ![Settings](screenshots/settings.png) |
+
+## Purpose
+Our own version of the [Momentum](https://momentumdash.com/) browser extension. It replaces Chrome's new tab page with a calm personal dashboard:
+
+- large **clock** and a **greeting** ("Good evening, Yara.")
+- **daily focus**: one main goal for today; it resets the next day
+- **focus streak** *(new in version 2)*: how many days in a row the focus was ticked off
+- **focus timer** *(new)*: 25 minutes focus, then 5 minutes break (Pomodoro); counts the finished sessions today
+- **to-do list** in a panel (add, tick off, delete)
+- **quick links** *(new)*: your own bookmarks, top left
+- **weather** now, plus a **3-day forecast** on hover *(new)*
+- **quote of the day** and a new **background photo** every day
+- **settings** *(new)*: name, 12/24-hour clock, °C/°F, weather city, show/hide widgets, delete all data
+
+In version 1 the "Not included" list named a settings page and a links panel as missing. Version 2 adds exactly these, and the timer and streak turn the page from "showing information" into a small productivity tool.
 
 ## Data collection
 | Data | Source | How |
-|------|--------|-----|
-| Background photo + photographer | [Picsum Photos](https://picsum.photos) | `https://picsum.photos/seed/<date>/<w>/<h>`. The date is the seed, so the photo is the same all day and changes daily. `/info` gives the author. No API key. |
-| Weather | [Open-Meteo](https://open-meteo.com) | `GET /v1/forecast?latitude=…&longitude=…&current=temperature_2m,weather_code`. Free, no API key. The WMO weather code is mapped to an emoji. |
-| Location | Browser Geolocation API | Asks for permission once. If denied, Lisbon is used as fallback. |
-| City name | BigDataCloud reverse-geocode (client endpoint) | Turns coordinates into a city name, no key needed. |
-| Quotes | Local list in `quotes.js` | Short quotes from historical figures; one per day, chosen by day number. Works offline. |
-| Name, focus, to-dos | The user | Typed into the page. |
+|---|---|---|
+| Background photo + photographer | [Picsum Photos](https://picsum.photos) | `https://picsum.photos/seed/<date>/<w>/<h>`. The date is the seed, so the photo is the same all day. `/info` gives the author. No API key. |
+| Weather now + 3-day forecast | [Open-Meteo](https://open-meteo.com) forecast API | `GET /v1/forecast?latitude…&current=temperature_2m,weather_code&daily=…&temperature_unit=…`. Free, no key. The WMO weather code is shown as an emoji. |
+| City → coordinates | Open-Meteo geocoding API | when you type a city in the settings: `GET /v1/search?name=<city>&count=1` |
+| Location (if no city is set) | browser Geolocation API | asks once; if denied, Lisbon is used |
+| Quotes | local list in `quotes.js` | one per day, works offline |
+| Name, focus, to-dos, links, settings | the user | typed into the page |
+
+Version 2 no longer uses the BigDataCloud reverse-geocoding service; all weather data now comes from one provider (Open-Meteo).
 
 ## Data persistence
-Everything is stored locally in **`chrome.storage.local`** (the extension's own storage). Nothing is sent to a server.
+Everything is stored in **`chrome.storage.local`** (the extension's own storage). Nothing is sent to a server of ours. If `newtab.html` is opened outside the extension, `storage.js` falls back to `localStorage`.
 
 | Key | Content | Why |
-|-----|---------|-----|
-| `name` | the user's name | asked only on first start |
-| `focus` | `{date, text, done}` | the date makes the focus reset automatically every new day |
-| `todos` | list of `{id, text, done}` | to-dos survive closing the browser |
-| `weather` | `{time, temp, code, place}` | cache for 30 minutes so not every new tab calls the API |
+|---|---|---|
+| `name` | your name | asked on first start |
+| `focus` | `{date, text, done}` | the date makes it reset every new day |
+| `focusHistory` | `{"2026-12-08": true, …}` (last 60 days) | for the streak; only the date is kept, not the text |
+| `todos` | `[{id, text, done}]` | survive closing the browser |
+| `links` | `[{id, title, url}]` | only `http(s)` addresses are accepted |
+| `timer` | `{mode, endsAt}` | the **end time** is stored, so the timer keeps going if you close the tab |
+| `pomodoros` | `{date, count}` | finished focus sessions today |
+| `settings` | `{clock24, unit, city, showWeather, showQuote, showLinks}` | your preferences |
+| `weather` | `{key, time, temp, code, place, days}` | cache for 30 minutes so not every tab calls the API |
 
-`storage.js` wraps the storage: if the page is opened outside the extension (for testing), it falls back to `localStorage`.
+**Delete all my data** in the settings removes all of these keys.
 
 ## User interaction
 1. Open a new tab. On first start, type your name and press Enter.
-2. Type your main focus for today and press Enter. Tick the box when it's done, or hover and click × to clear it.
-3. Click **Todo** (bottom right) to open the list. Type and press Enter to add; tick to complete; hover and click × to delete.
-4. Hover over the quote to see its author. Double-click the greeting to change your name.
+2. Type your main focus and press Enter. Tick it when done: the streak grows by one day.
+3. **Start 25 min** starts the focus timer; after it, a 5-minute break starts automatically.
+4. **Todo** (bottom right) opens the to-do list. **Links** (top left) opens your links; add one with an address and an optional name.
+5. Hover the weather (top right) for the 3-day forecast.
+6. **⚙ Settings** (bottom left): change name, clock format, unit, city, which widgets are shown, or delete all data.
 
 ## Setup
-No dependencies, no build step.
+No dependencies, no build step, no API keys.
 
 1. Download or clone this repository.
-2. Open `chrome://extensions` in Chrome and switch on **Developer mode** (top right).
+2. Open `chrome://extensions` in Chrome (or Edge/Brave) and switch on **Developer mode**.
 3. Click **Load unpacked** and choose the `momentum-dash` folder.
-4. Open a new tab. Allow location access if you want local weather.
+4. Open a new tab. Allow location access for local weather, or set a city in the settings.
 
-To try it without installing, you can also open `newtab.html` directly in a browser (data is then kept in `localStorage`).
+Without installing: open `newtab.html` directly in a browser (data is then kept in `localStorage`).
 
-Files: `manifest.json` (extension config, Manifest V3), `newtab.html` (layout), `style.css`, `app.js` (all features), `storage.js` (storage wrapper), `quotes.js`, `icons/`.
+Files: `manifest.json` (Manifest V3), `newtab.html`, `style.css`, `app.js` (clock, focus, streak, to-dos, weather, quote), `links.js`, `timer.js`, `settings.js`, `storage.js`, `quotes.js`, `icons/`, `screenshots/`.
 
 ## Learning
-- **What I learned:** how a Chrome extension is put together (Manifest V3, `chrome_url_overrides`, permissions) and how to combine several free APIs without keys. I also learned to design data so it "expires" on its own: storing the date with the focus is simpler than a timer that deletes it.
-- **Challenge:** the page has to work in different situations: as an extension, as a plain file, offline, or with location access denied. At first the page broke whenever one of these failed.
-- **How I approached it:** every external part got its own fallback. Storage falls back to `localStorage`, the location to a default city, the weather widget hides itself if the API is unreachable, and the quotes are stored locally. The weather is cached for 30 minutes so opening many tabs doesn't spam the API.
+<!-- Read this and change it into your own words before submitting. -->
+- **What I learned:** how a Chrome extension is built (Manifest V3, `chrome_url_overrides`, permissions, `chrome.storage`) and how to design data that "expires" by itself: the focus stores its date, the timer stores its end time. A countdown in memory would be lost when the tab closes; an end time works in every new tab.
+- **Challenge 1 (version 2):** after adding the links panel, it could not be clicked. **Approach:** with the browser's developer tools (and an automated click test) I found that the centre area of the page is a full-screen layer lying on top of the corners. I set `pointer-events: none` on that layer and turned it back on for its children. This also fixed the weather hover.
+- **Challenge 2:** the new files (`links.js`, `timer.js`, `settings.js`) were loaded after `app.js`, but `app.js` already tried to call their functions: "initLinks is not defined". **Approach:** start everything on `DOMContentLoaded`, when all scripts are loaded. I also changed the date for the daily reset from UTC to local time, because at 00:30 in Lisbon in summer, UTC is still "yesterday".
 
 ## Limitations and assistance
-- **Not included compared to the real Momentum:** links/bookmarks panel, search bar, settings page, sync across devices (`chrome.storage.sync`), choosing your own photo or quote.
-- Weather shows only the current temperature, no forecast. The quote list is small (14 quotes).
-- Picsum photos are random stock photos, not curated landscapes like Momentum's.
-- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging and documentation. APIs used: Picsum Photos, Open-Meteo, BigDataCloud. No external code libraries.
+- No sync across devices (`chrome.storage.sync` is not used) and no choice of own photo.
+- The timer only shows a change of the page title when a phase ends, no system notification.
+- With location access and no city set, the place is shown as "My location", not the city name.
+- The quote list is small (14 quotes). Picsum photos are random stock photos.
+- Only tested in Chromium-based browsers (Chrome, Edge).
+- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging, tests and documentation. APIs: Picsum Photos, Open-Meteo (forecast + geocoding). No external libraries. Screenshots made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude.

@@ -1,62 +1,82 @@
 # TVmaze API – ShowFinder
 
-## Purpose
-**ShowFinder** is a small web app that connects to the public [TVmaze API](https://www.tvmaze.com/api) to help you find TV shows and keep track of the ones you want to watch.
+![Show page with progress, season ratings and episode checkboxes](screenshots/show.png)
 
-- **Search** any show by name and see poster, year, genres and rating
-- **Show details:** summary, network, status, next episode, cast with photos, all episodes grouped by season
-- **Tonight on TV:** the broadcast schedule for a country and date (US, UK, Germany, Portugal, France, Netherlands)
-- **Watchlist:** save shows with one click; it's still there the next time you open the app
+| Search | Up next |
+|---|---|
+| ![Search](screenshots/search.png) | ![Up next](screenshots/upnext.png) |
 
 Live demo: <https://yarahalter.github.io/web-data-projects/tvmaze/>
 
+## Purpose
+**ShowFinder** is a web app that connects to the public [TVmaze API](https://www.tvmaze.com/api) to find TV shows and **keep track of what you are watching**.
+
+- **Search** any show and see poster, year, genres and rating.
+- **Show page:** summary, network, status, next episode, cast, all episodes by season.
+- **Episode tracker** *(new in version 2)*: tick the episodes you have watched, or a whole season with one click. A progress bar shows e.g. *17 / 42 watched · 40%*.
+- **Season ratings** *(new)*: a chart of the average TVmaze episode rating per season, with the best season highlighted.
+- **Up next** *(new)*: for every show on your watchlist, the next episode you have not seen, how many are left, and when the next new episode airs.
+- **Tonight on TV:** the broadcast schedule for a country and date.
+- **Watchlist** with progress per show, plus **export / import of a JSON backup** *(new)*.
+
+Version 1 was a "find and save" app. In version 2 we turned it into a "what do I watch next" app, so the API data is combined with the user's own data (watched episodes).
+
 ## Data collection
-All data comes from the TVmaze REST API (`https://api.tvmaze.com`). It is free, needs no API key and allows CORS, so the browser can call it directly with `fetch`.
+All show data comes from the TVmaze REST API (`https://api.tvmaze.com`). It is free, needs no API key and allows CORS, so the browser calls it directly with `fetch`.
 
 | Feature | Endpoint |
-|---------|----------|
+|---|---|
 | Search | `GET /search/shows?q=<query>` |
-| Show details + cast + seasons + next episode | `GET /shows/<id>?embed[]=cast&embed[]=seasons&embed[]=nextepisode` |
-| Episode list | `GET /shows/<id>/episodes` |
-| TV schedule | `GET /schedule?country=<code>&date=<YYYY-MM-DD>` |
+| Show + cast + seasons + next episode | `GET /shows/<id>?embed[]=cast&embed[]=seasons&embed[]=nextepisode` |
+| Episodes (incl. rating per episode) | `GET /shows/<id>/episodes` |
+| Schedule | `GET /schedule?country=<code>&date=<YYYY-MM-DD>` |
 
 All calls go through one function in `api.js`. TVmaze allows about 20 requests per 10 seconds, so:
-- every response is **cached** (in memory and in `sessionStorage`), so going back to a page doesn't call the API again;
-- if the API answers **HTTP 429** (too many requests), the app waits 2 seconds and retries once;
-- `embed[]` loads cast, seasons and next episode in **one** request instead of four.
+- every response is **cached** (memory + `sessionStorage`), so going back to a page does not call the API again;
+- on **HTTP 429** (too many requests) the app waits 2 seconds and retries once;
+- `embed[]` loads cast, seasons and next episode in **one** request instead of four;
+- *Up next* loads the shows **one after another**, not all at once.
+
+The other data is entered by the user: which shows are on the watchlist and which episodes were watched.
 
 ## Data persistence
-| What | Where | Why |
-|------|-------|-----|
-| **Watchlist** | `localStorage` key `watchlist` | Survives closing the browser. Stored as an object keyed by show ID (fast lookup, no duplicates) with name, image, year, genres, rating, status and the date it was added. Because these fields are saved, the watchlist page loads instantly without calling the API. |
-| API responses | `sessionStorage` + memory | Short-lived cache for the current visit only; TVmaze data changes, so it is not kept permanently. |
+No server and no database: the data is personal and only needed in one browser.
 
-No server or database: the watchlist is personal and only needed in one browser.
+| What | Where | Why |
+|---|---|---|
+| Watchlist | `localStorage` key `watchlist`: `{showId: {name, image, premiered, genres, rating, status, addedAt}}` | survives closing the browser; saving these fields lets the watchlist page load without API calls |
+| Watched episodes | `localStorage` key `watched`: `{showId: {eps: [episodeIds], total, name}}` | episode IDs are stable in TVmaze. `total` (number of aired episodes) is saved when the show page is opened, so progress can be shown without loading all episodes again |
+| Backup | a `showfinder-backup.json` file the user downloads | `localStorage` is per browser; the backup moves the data to another browser or device |
+| API responses | `sessionStorage` + memory | short-lived cache for the current visit only, because TVmaze data changes |
+
+Imported backups are **validated**: only known fields with the right type are taken over, so a wrong or manipulated file cannot break the app.
 
 ## User interaction
-The app is one page with hash-based navigation (`#/`, `#/show/82`, `#/schedule`, `#/watchlist`), so the browser's back button and bookmarks work.
+One page with hash navigation (`#/`, `#/show/2993`, `#/upnext`, `#/schedule`, `#/watchlist`), so the back button and bookmarks work.
 
-1. Type a show name (e.g. *Severance*) and press **Search**.
-2. Click a poster to open the details. Open a season to see its episodes.
-3. Click **+ Watchlist** on any card, detail page or schedule row. The counter in the menu updates.
-4. **Tonight on TV**: choose a country and date to see what's airing.
-5. **Watchlist**: see all saved shows; click **✓ On watchlist** to remove one.
+1. **Search** a show (e.g. *Severance*) and click **+ Watchlist**.
+2. Open a show. Tick episodes you have watched, or click **Mark season as watched**. Future episodes cannot be ticked. The progress bar and the season counters update immediately.
+3. **Up next** shows where to continue for every show on the watchlist; shows with a new episode coming soon are listed first.
+4. **Tonight on TV**: choose a country and a date.
+5. **Watchlist**: all saved shows with their progress. **Export backup** downloads a JSON file; **Import backup** loads it again (also in another browser).
 
 ## Setup
-No installation and no dependencies.
+No installation, no dependencies, no API key.
 
-- **Online:** open the live demo link above.
-- **Locally:** download the repository and open `tvmaze/index.html` in a browser. (Or run `python3 -m http.server` in the `tvmaze` folder and open <http://localhost:8000>.)
+- **Online:** open the live demo.
+- **Locally:** download the repository and open `tvmaze/index.html` in a browser, or run `python3 -m http.server` in the `tvmaze` folder and open <http://localhost:8000>.
 
-Files: `index.html` (layout), `style.css`, `api.js` (API client with caching and retry), `app.js` (views, router, watchlist).
+Files: `index.html`, `style.css`, `api.js` (API client with cache and retry), `tracker.js` (watched episodes, progress, backup), `app.js` (views and router), `screenshots/`.
 
 ## Learning
-- **What I learned:** how to work with a REST API from the browser: reading the documentation, choosing endpoints, using `embed` to combine data, and handling JSON with missing fields (many shows have no image, rating or network).
-- **Challenge:** the TVmaze summaries contain HTML (`<p>`, `<b>`), and show names come from an external source. Putting them straight into the page with `innerHTML` would be a security risk (cross-site scripting).
-- **How I approached it:** all external text goes through an `esc()` function before it is inserted, and summaries are converted to plain text first. A second challenge was the rate limit, which I solved with caching and one retry on HTTP 429.
+<!-- Read this and change it into your own words before submitting. -->
+- **What I learned:** how to work with a REST API from the browser: reading the documentation, choosing endpoints, combining data with `embed`, and handling missing fields (many shows have no image, rating or network). In version 2: how to connect API data with the user's own data in a sensible structure.
+- **Challenge 1:** TVmaze texts contain HTML and come from an external source, so `innerHTML` with raw data would allow cross-site scripting. **Approach:** all external text goes through `esc()`, summaries are turned into plain text, and links are only used if they start with `http(s)://`. I tested it with a show name containing an `<img onerror>` tag.
+- **Challenge 2 (version 2):** where to store watched episodes so the watchlist can show progress without loading every episode list again. **Approach:** I store the episode IDs per show plus the number of aired episodes, which is updated whenever the show page or *Up next* is opened. Because `localStorage` is lost when browser data is cleared, I added the JSON backup.
 
 ## Limitations and assistance
-- The watchlist lives only in one browser; it is not synced across devices and is lost if browser data is cleared.
-- No "watched episodes" tracking, no pagination for very long episode lists, no streaming-service (web channel) schedule.
-- The schedule only lists 6 countries.
-- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging and documentation. Data: TVmaze API (CC BY-SA). No external code libraries.
+- Data stays in one browser (plus manual backups); there is no account or sync.
+- "Aired" is decided by the air date (`airdate <= today`), not by the exact air time or time zone.
+- *Up next* makes 2 API calls per show; with a very long watchlist it gets slow because of the rate limit.
+- The schedule lists 6 countries and only broadcast TV, not streaming services.
+- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging, tests and documentation. Data and images: TVmaze API (CC BY-SA 4.0). No external libraries. Screenshots made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude.
