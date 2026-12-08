@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Book Price Tracker</title>
+<title>Book Price Tracker &amp; Insights</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <p class="eyebrow">Price monitoring · books.toscrape.com</p>
+      <p class="eyebrow">Price monitoring &amp; catalogue insights · books.toscrape.com</p>
       <h1>Book Price Tracker</h1>
     </div>
     <p class="status" id="status">Loading data from Supabase …</p>
@@ -32,6 +32,12 @@
     <b>simulated</b> for demonstration and marked <span class="sim">Sim</span>.
   </p>
 
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-catalogue" aria-selected="true" data-tab="catalogue">Catalogue &amp; prices</button>
+    <button role="tab" id="tab-insights" aria-selected="false" data-tab="insights">Insights</button>
+  </nav>
+
+  <div id="panel-catalogue" role="tabpanel" aria-labelledby="tab-catalogue">
   <section class="abc" id="abc"></section>
 
   <section>
@@ -51,15 +57,30 @@
         <option value="title">Title A–Z</option>
       </select>
     </form>
-    <p class="count" id="count"></p>
+    <div class="count-row"><p class="count" id="count"></p><button type="button" class="link-btn" id="export">Download these books as CSV</button></div>
     <div class="grid" id="grid"></div>
     <button class="more" id="more" hidden>Show 48 more</button>
   </section>
+  </div>
+
+  <div id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" hidden>
+    <dl class="stats" id="ins-stats"></dl>
+    <div class="ins-grid">
+      <section class="card"><h2>Do better rated books cost more?</h2><p class="hint" id="ins-corr"></p><div id="ins-rating"></div></section>
+      <section class="card"><h2>Price bands</h2><p class="hint">How many books fall into each price range.</p><div id="ins-bands"></div></section>
+    </div>
+    <section class="card"><h2>Best value: top 10</h2>
+      <p class="hint">Value score = stars per £10 of price. A 5-star book for £10 scores 5.0; a 1-star book for £50 scores 0.2.</p>
+      <ol class="value-list" id="ins-value"></ol></section>
+    <section class="card"><h2>Categories</h2><p class="hint">Click a column to sort. Click a category to see its books.</p>
+      <div class="table-scroll"><table class="cats" id="ins-cats"></table></div></section>
+  </div>
 
   <footer>Data: scraped from books.toscrape.com, stored in Supabase (PostgreSQL). Prices in GBP.</footer>
 </div>
 
 <dialog id="detail"></dialog>
 <script src="app.js"></script>
+<script src="insights.js"></script>
 </body>
 </html>
