@@ -47,10 +47,8 @@ async function initSettings() {
   });
 
   $("settings-reset").addEventListener("click", async () => {
-    if (!confirm("Delete your name, focus, to-dos, links and settings from this browser?")) return;
-    for (const key of ["name", "focus", "focusHistory", "todos", "links", "settings", "weather", "timer", "pomodoros"]) {
-      await store.set(key, null);
-    }
+    if (!confirm("Delete all data of this page from this browser (name, focus and streak, to-dos, links, timer, settings, weather cache)?")) return;
+    await store.remove(["name", "focus", "focusHistory", "todos", "links", "settings", "weather", "timer", "pomodoros"]);
     location.reload();
   });
 }

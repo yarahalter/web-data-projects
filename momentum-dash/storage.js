@@ -22,5 +22,11 @@ const store = (() => {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked */ }
   }
 
-  return { get, set };
+  // remove keys completely (used by "Delete all my data")
+  async function remove(keys) {
+    if (hasChrome) return chrome.storage.local.remove(keys);
+    try { keys.forEach((k) => localStorage.removeItem(k)); } catch { /* storage blocked */ }
+  }
+
+  return { get, set, remove };
 })();

@@ -27,11 +27,15 @@ In version 1 the "Not included" list named a settings page and a links panel as 
 | Background photo + photographer | [Picsum Photos](https://picsum.photos) | `https://picsum.photos/seed/<date>/<w>/<h>`. The date is the seed, so the photo is the same all day. `/info` gives the author. No API key. |
 | Weather now + 3-day forecast | [Open-Meteo](https://open-meteo.com) forecast API | `GET /v1/forecast?latitude…&current=temperature_2m,weather_code&daily=…&temperature_unit=…`. Free, no key. The WMO weather code is shown as an emoji. |
 | City → coordinates | Open-Meteo geocoding API | when you type a city in the settings: `GET /v1/search?name=<city>&count=1` |
-| Location (if no city is set) | browser Geolocation API | asks once; if denied, Lisbon is used |
+| Location (if no city is set) | browser Geolocation API | permission `geolocation` in `manifest.json`. Chrome may grant it to an installed extension without a prompt; if location is not available, Lisbon is used. Coordinates are rounded to 2 decimals (~1 km) before they are sent. |
 | Quotes | local list in `quotes.js` | one per day, works offline |
 | Name, focus, to-dos, links, settings | the user | typed into the page |
 
 Version 2 no longer uses the BigDataCloud reverse-geocoding service; all weather data now comes from one provider (Open-Meteo).
+
+**Privacy:** to get the weather, the rounded coordinates (or the city you typed) are sent to Open-Meteo; to get a photo of the right size, the screen size is sent to Picsum. Nothing else leaves the browser.
+
+**Permissions** (`manifest.json`): `storage` to save your data, `geolocation` for local weather. No `host_permissions` are needed because Open-Meteo and Picsum allow cross-origin requests.
 
 ## Data persistence
 Everything is stored in **`chrome.storage.local`** (the extension's own storage). Nothing is sent to a server of ours. If `newtab.html` is opened outside the extension, `storage.js` falls back to `localStorage`.
@@ -40,15 +44,15 @@ Everything is stored in **`chrome.storage.local`** (the extension's own storage)
 |---|---|---|
 | `name` | your name | asked on first start |
 | `focus` | `{date, text, done}` | the date makes it reset every new day |
-| `focusHistory` | `{"2026-12-08": true, …}` (last 60 days) | for the streak; only the date is kept, not the text |
+| `focusHistory` | `{"2026-12-08": true, …}` (the last 60 days on which the focus was done) | for the streak; only the date is kept, not the text |
 | `todos` | `[{id, text, done}]` | survive closing the browser |
 | `links` | `[{id, title, url}]` | only `http(s)` addresses are accepted |
 | `timer` | `{mode, endsAt}` | the **end time** is stored, so the timer keeps going if you close the tab |
 | `pomodoros` | `{date, count}` | finished focus sessions today |
-| `settings` | `{clock24, unit, city, showWeather, showQuote, showLinks}` | your preferences |
+| `settings` | `{clock24, unit, city, showWeather, showQuote, showLinks}`; `city` is `{name, country, latitude, longitude}` or `null` | your preferences |
 | `weather` | `{key, time, temp, code, place, days}` | cache for 30 minutes so not every tab calls the API |
 
-**Delete all my data** in the settings removes all of these keys.
+**Delete all my data** in the settings removes all of these keys (`chrome.storage.local.remove`).
 
 ## User interaction
 1. Open a new tab. On first start, type your name and press Enter.
@@ -64,22 +68,22 @@ No dependencies, no build step, no API keys.
 1. Download or clone this repository.
 2. Open `chrome://extensions` in Chrome (or Edge/Brave) and switch on **Developer mode**.
 3. Click **Load unpacked** and choose the `momentum-dash` folder.
-4. Open a new tab. Allow location access for local weather, or set a city in the settings.
+4. Open a new tab. For local weather, allow location access if Chrome asks, or set a city in the settings (then your location is not used).
 
 Without installing: open `newtab.html` directly in a browser (data is then kept in `localStorage`).
 
 Files: `manifest.json` (Manifest V3), `newtab.html`, `style.css`, `app.js` (clock, focus, streak, to-dos, weather, quote), `links.js`, `timer.js`, `settings.js`, `storage.js`, `quotes.js`, `icons/`, `screenshots/`.
 
 ## Learning
-<!-- Read this and change it into your own words before submitting. -->
 - **What I learned:** how a Chrome extension is built (Manifest V3, `chrome_url_overrides`, permissions, `chrome.storage`) and how to design data that "expires" by itself: the focus stores its date, the timer stores its end time. A countdown in memory would be lost when the tab closes; an end time works in every new tab.
 - **Challenge 1 (version 2):** after adding the links panel, it could not be clicked. **Approach:** with the browser's developer tools (and an automated click test) I found that the centre area of the page is a full-screen layer lying on top of the corners. I set `pointer-events: none` on that layer and turned it back on for its children. This also fixed the weather hover.
 - **Challenge 2:** the new files (`links.js`, `timer.js`, `settings.js`) were loaded after `app.js`, but `app.js` already tried to call their functions: "initLinks is not defined". **Approach:** start everything on `DOMContentLoaded`, when all scripts are loaded. I also changed the date for the daily reset from UTC to local time, because at 00:30 in Lisbon in summer, UTC is still "yesterday".
 
 ## Limitations and assistance
 - No sync across devices (`chrome.storage.sync` is not used) and no choice of own photo.
-- The timer only shows a change of the page title when a phase ends, no system notification.
+- The timer only shows a change of the page title when a phase ends, no system notification. It switches from focus to break only while a new tab page is open; if none is open, the break starts when you open the next one.
+- The 12-hour clock does not show AM/PM (like the original Momentum).
 - With location access and no city set, the place is shown as "My location", not the city name.
 - The quote list is small (14 quotes). Picsum photos are random stock photos.
 - Only tested in Chromium-based browsers (Chrome, Edge).
-- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging, tests and documentation. APIs: Picsum Photos, Open-Meteo (forecast + geocoding). No external libraries. Screenshots made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude.
+- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging, tests and documentation. APIs: Picsum Photos, Open-Meteo (forecast + geocoding). No external libraries. Screenshots made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude; we reviewed the findings and decided which ones to fix.

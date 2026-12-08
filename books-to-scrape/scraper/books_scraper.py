@@ -116,7 +116,13 @@ def scrape(max_pages=None, limit=None, delay=0.5):
         if max_pages and page > max_pages:
             break
         page_url = CATALOGUE_PAGE.format(page)
-        soup = fetch(session, page_url, delay)
+        try:
+            soup = fetch(session, page_url, delay)
+        except requests.RequestException as err:  # a broken catalogue page is skipped, not fatal
+            errors += 1
+            print(f"  error on {page_url}: {err}", file=sys.stderr)
+            page += 1
+            continue
         if soup is None:  # past the last page
             break
         for link in book_links(soup, page_url):

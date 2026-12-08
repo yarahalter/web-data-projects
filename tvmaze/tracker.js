@@ -54,7 +54,9 @@ function exportBackup() {
 }
 
 // Validate before merging: the file comes from outside, so only known fields of the right type are taken.
+const MAX_BACKUP_BYTES = 2_000_000;   // a real backup is a few KB; refuse anything huge
 function importBackup(text) {
+  if (text.length > MAX_BACKUP_BYTES) throw new Error("The file is too big for a ShowFinder backup.");
   const data = JSON.parse(text);
   if (data?.app !== "ShowFinder" || typeof data.watchlist !== "object" || typeof data.watched !== "object") {
     throw new Error("This is not a ShowFinder backup file.");
@@ -63,17 +65,20 @@ function importBackup(text) {
   for (const [id, s] of Object.entries(data.watchlist || {})) {
     if (!/^\d+$/.test(id) || typeof s?.name !== "string") continue;
     watchlist.data[id] = {
-      id: Number(id), name: s.name.slice(0, 200), image: s.image?.medium ? { medium: String(s.image.medium) } : null,
-      premiered: typeof s.premiered === "string" ? s.premiered : null, genres: Array.isArray(s.genres) ? s.genres.map(String) : [],
-      rating: { average: Number(s.rating?.average) || null }, status: typeof s.status === "string" ? s.status : "",
-      addedAt: typeof s.addedAt === "string" ? s.addedAt : new Date().toISOString()
+      id: Number(id), name: s.name.slice(0, 200),
+      image: safeImg(s.image?.medium) ? { medium: safeImg(s.image.medium) } : null,      // https only
+      premiered: /^\d{4}-\d{2}-\d{2}$/.test(s.premiered) ? s.premiered : null,
+      genres: Array.isArray(s.genres) ? s.genres.slice(0, 10).map((g) => String(g).slice(0, 40)) : [],
+      rating: { average: Number(s.rating?.average) || null },
+      status: typeof s.status === "string" ? s.status.slice(0, 40) : "",
+      addedAt: typeof s.addedAt === "string" ? s.addedAt.slice(0, 40) : new Date().toISOString()
     };
     shows++;
   }
   for (const [id, w] of Object.entries(data.watched || {})) {
     if (!/^\d+$/.test(id) || !Array.isArray(w?.eps)) continue;
     const e = tracker.entry(id);
-    e.eps = [...new Set([...e.eps, ...w.eps.filter(Number.isInteger)])];
+    e.eps = [...new Set([...e.eps, ...w.eps.filter(Number.isInteger)])].slice(0, 5000);
     e.total = Math.max(e.total, Number(w.total) || 0);
     e.name = e.name || String(w.name || "").slice(0, 200);
   }

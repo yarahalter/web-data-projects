@@ -44,12 +44,12 @@ No server and no database: the data is personal and only needed in one browser.
 
 | What | Where | Why |
 |---|---|---|
-| Watchlist | `localStorage` key `watchlist`: `{showId: {name, image, premiered, genres, rating, status, addedAt}}` | survives closing the browser; saving these fields lets the watchlist page load without API calls |
+| Watchlist | `localStorage` key `watchlist`: `{showId: {id, name, image, premiered, genres, rating, status, addedAt}}` | survives closing the browser; saving these fields lets the watchlist page load without API calls |
 | Watched episodes | `localStorage` key `watched`: `{showId: {eps: [episodeIds], total, name}}` | episode IDs are stable in TVmaze. `total` (number of aired episodes) is saved when the show page is opened, so progress can be shown without loading all episodes again |
 | Backup | a `showfinder-backup.json` file the user downloads | `localStorage` is per browser; the backup moves the data to another browser or device |
-| API responses | `sessionStorage` + memory | short-lived cache for the current visit only, because TVmaze data changes |
+| API responses | `sessionStorage` (keys starting with `tvm:`) + memory | short-lived cache for the current visit only, because TVmaze data changes. It grows while you browse and is cleared when the tab is closed. |
 
-Imported backups are **validated**: only known fields with the right type are taken over, so a wrong or manipulated file cannot break the app.
+Imported backups are **validated**: files over 2 MB are refused, only known fields with the right type and length are taken over, and image addresses must start with `https://`. The backup file contains your viewing history, so do not commit it to Git (`showfinder-backup*.json` is in `.gitignore`).
 
 ## User interaction
 One page with hash navigation (`#/`, `#/show/2993`, `#/upnext`, `#/schedule`, `#/watchlist`), so the back button and bookmarks work.
@@ -69,14 +69,13 @@ No installation, no dependencies, no API key.
 Files: `index.html`, `style.css`, `api.js` (API client with cache and retry), `tracker.js` (watched episodes, progress, backup), `app.js` (views and router), `screenshots/`.
 
 ## Learning
-<!-- Read this and change it into your own words before submitting. -->
 - **What I learned:** how to work with a REST API from the browser: reading the documentation, choosing endpoints, combining data with `embed`, and handling missing fields (many shows have no image, rating or network). In version 2: how to connect API data with the user's own data in a sensible structure.
-- **Challenge 1:** TVmaze texts contain HTML and come from an external source, so `innerHTML` with raw data would allow cross-site scripting. **Approach:** all external text goes through `esc()`, summaries are turned into plain text, and links are only used if they start with `http(s)://`. I tested it with a show name containing an `<img onerror>` tag.
+- **Challenge 1:** TVmaze texts contain HTML and come from an external source, so `innerHTML` with raw data would allow cross-site scripting. **Approach:** all external text goes through `esc()`, numbers are forced to numbers, image and website links must start with `https://` / `http(s)://`. The audit found that my first way of turning summaries into plain text (`div.innerHTML = summary`) was still unsafe: I tested it with a fake summary containing `<img src=x onerror=alert(42)>` and the alert really appeared. Now `DOMParser` is used, which builds an inert document, and the same test shows no alert.
 - **Challenge 2 (version 2):** where to store watched episodes so the watchlist can show progress without loading every episode list again. **Approach:** I store the episode IDs per show plus the number of aired episodes, which is updated whenever the show page or *Up next* is opened. Because `localStorage` is lost when browser data is cleared, I added the JSON backup.
 
 ## Limitations and assistance
 - Data stays in one browser (plus manual backups); there is no account or sync.
-- "Aired" is decided by the air date (`airdate <= today`), not by the exact air time or time zone.
+- "Aired" is decided by the air date (`airdate <= today`, using the local date), not by the exact air time or time zone.
 - *Up next* makes 2 API calls per show; with a very long watchlist it gets slow because of the rate limit.
 - The schedule lists 6 countries and only broadcast TV, not streaming services.
-- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging, tests and documentation. Data and images: TVmaze API (CC BY-SA 4.0). No external libraries. Screenshots made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude.
+- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging, browser tests with mocked API data and documentation. Data and images: TVmaze API (CC BY-SA 4.0). No external libraries. Screenshots made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude; we reviewed the findings and decided which ones to fix.

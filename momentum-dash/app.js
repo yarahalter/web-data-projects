@@ -210,7 +210,12 @@ async function initWeather() {
   if (settings.city) {
     coords = settings.city; place = settings.city.name;
   } else {
-    try { coords = await getPosition(); place = "My location"; }
+    try {
+      const pos = await getPosition();
+      // rounded to 2 decimals (about 1 km): precise enough for weather, less precise than the exact position
+      coords = { latitude: pos.latitude.toFixed(2), longitude: pos.longitude.toFixed(2) };
+      place = "My location";
+    }
     catch { coords = { latitude: 38.72, longitude: -9.14 }; place = "Lisbon"; }
   }
 
@@ -263,7 +268,9 @@ function renderWeather(w) {
 // ------------------------------------------------------------------ quote of the day
 function initQuote() {
   $("quote").hidden = !settings.showQuote;
-  const day = Math.floor(Date.now() / 86400000);
+  // day number from the local date, so the quote changes at local midnight like the focus and photo
+  const [y, m, d] = todayKey().split("-").map(Number);
+  const day = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
   const [text, author] = QUOTES[day % QUOTES.length];
   $("quote-text").textContent = `“${text}”`;
   $("quote-author").textContent = author;

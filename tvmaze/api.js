@@ -30,5 +30,5 @@ const api = {
   search: (q) => tvmaze(`/search/shows?q=${encodeURIComponent(q)}`),
   show: (id) => tvmaze(`/shows/${id}?embed[]=cast&embed[]=seasons&embed[]=nextepisode`),
   episodes: (id) => tvmaze(`/shows/${id}/episodes`),
-  schedule: (country, date) => tvmaze(`/schedule?country=${country}&date=${date}`)
+  schedule: (country, date) => tvmaze(`/schedule?country=${encodeURIComponent(country)}&date=${encodeURIComponent(date)}`)
 };

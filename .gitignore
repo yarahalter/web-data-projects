@@ -24,3 +24,22 @@ node_modules/
 Thumbs.db
 .vscode/
 .idea/
+
+# SQLite side files and test coverage output
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite3
+.coverage
+htmlcov/
+
+# packed browser extension: the .pem is a PRIVATE key, never publish it
+*.pem
+*.crx
+*.zip
+
+# TVmaze backup files contain personal viewing history
+showfinder-backup*.json
+
+# logs
+*.log

@@ -5,24 +5,32 @@ const view = document.getElementById("view");
 // ------------------------------------------------------------------ helpers
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-// TVmaze summaries contain simple HTML (<p>, <b>, <i>); strip it to plain text
-const plain = (html) => { const d = document.createElement("div"); d.innerHTML = html || ""; return d.textContent; };
-const today = () => new Date().toISOString().slice(0, 10);
-const poster = (show) => show.image?.medium || "";
+// TVmaze summaries contain simple HTML (<p>, <b>, <i>); strip it to plain text.
+// DOMParser builds an inert document: images do not load and event handlers never run
+// (setting innerHTML on an element of the live page would run <img onerror=...>).
+const plain = (html) => new DOMParser().parseFromString(html || "", "text/html").body.textContent || "";
+// local date (not UTC), so "aired" and the schedule match the user's calendar day
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// numbers from the API are forced to numbers before they go into HTML
+const int = (v) => (Number.isInteger(Number(v)) ? Number(v) : "?");
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : "");
+// image URLs must be https (TVmaze serves images from static.tvmaze.com)
+const safeImg = (url) => (typeof url === "string" && /^https:\/\//.test(url) ? url : "");
+const poster = (show) => safeImg(show.image?.medium);
 const year = (d) => (d ? d.slice(0, 4) : "");
 
 function card(show, extra = "") {
   const saved = watchlist.has(show.id);
   return `<article class="card">
-    <a href="#/show/${show.id}" class="poster">${poster(show)
+    <a href="#/show/${int(show.id)}" class="poster">${poster(show)
       ? `<img src="${esc(poster(show))}" alt="" loading="lazy">`
       : `<span>${esc(show.name)}</span>`}</a>
     <div class="card-body">
-      <h3><a href="#/show/${show.id}">${esc(show.name)}</a></h3>
+      <h3><a href="#/show/${int(show.id)}">${esc(show.name)}</a></h3>
       <p class="meta">${esc(year(show.premiered))}${show.genres?.length ? " · " + esc(show.genres.slice(0, 2).join(", ")) : ""}</p>
-      ${show.rating?.average ? `<p class="rating">★ ${show.rating.average}</p>` : ""}
+      ${num(show.rating?.average) ? `<p class="rating">★ ${num(show.rating.average)}</p>` : ""}
       ${extra}
-      <button class="wl-btn ${saved ? "on" : ""}" data-wl="${show.id}">${saved ? "✓ On watchlist" : "+ Watchlist"}</button>
+      <button class="wl-btn ${saved ? "on" : ""}" data-wl="${int(show.id)}">${saved ? "✓ On watchlist" : "+ Watchlist"}</button>
     </div>
   </article>`;
 }
@@ -115,17 +123,17 @@ async function renderShow(id) {
     currentShow = { show, seasons };
 
     view.innerHTML = `
-      <a class="back" href="javascript:history.back()">← Back</a>
+      <button class="back" type="button" data-back>← Back</button>
       <section class="detail">
-        ${show.image?.original ? `<img class="big-poster" src="${esc(show.image.original)}" alt="">` : ""}
+        ${safeImg(show.image?.original) ? `<img class="big-poster" src="${esc(safeImg(show.image.original))}" alt="">` : ""}
         <div>
           <h1>${esc(show.name)}</h1>
           <p class="meta">${esc(year(show.premiered))}${show.ended ? "–" + esc(year(show.ended)) : ""} · ${esc(show.status)} · ${esc(show.network?.name || show.webChannel?.name || "")} · ${esc(show.language || "")}</p>
           <p class="tags">${(show.genres || []).map((g) => `<span>${esc(g)}</span>`).join("")}</p>
-          ${show.rating?.average ? `<p class="rating big">★ ${show.rating.average} / 10</p>` : ""}
+          ${num(show.rating?.average) ? `<p class="rating big">★ ${num(show.rating.average)} / 10</p>` : ""}
           <p class="summary">${esc(plain(show.summary))}</p>
-          ${next ? `<p class="next">Next episode: <b>S${next.season}E${next.number} “${esc(next.name)}”</b> on ${esc(next.airdate)}</p>` : ""}
-          <button class="wl-btn ${saved ? "on" : ""}" data-wl="${show.id}">${saved ? "✓ On watchlist" : "+ Watchlist"}</button>
+          ${next ? `<p class="next">Next episode: <b>S${int(next.season)}E${int(next.number)} “${esc(next.name)}”</b> on ${esc(next.airdate)}</p>` : ""}
+          <button class="wl-btn ${saved ? "on" : ""}" data-wl="${int(show.id)}">${saved ? "✓ On watchlist" : "+ Watchlist"}</button>
           ${show.officialSite && /^https?:\/\//.test(show.officialSite) ? `<a class="ext" href="${esc(show.officialSite)}" target="_blank" rel="noopener">Official site ↗</a>` : ""}
           <div id="show-progress">${progressBar(show.id)}</div>
         </div>
@@ -134,7 +142,7 @@ async function renderShow(id) {
       ${seasonChart(seasons)}
 
       ${cast.length ? `<h2>Cast</h2><div class="cast">${cast.slice(0, 12).map((c) => `
-        <figure>${c.person.image ? `<img src="${esc(c.person.image.medium)}" alt="" loading="lazy">` : `<div class="noimg"></div>`}
+        <figure>${safeImg(c.person.image?.medium) ? `<img src="${esc(safeImg(c.person.image.medium))}" alt="" loading="lazy">` : `<div class="noimg"></div>`}
           <figcaption><b>${esc(c.person.name)}</b><span>${esc(c.character.name)}</span></figcaption></figure>`).join("")}</div>` : ""}
 
       <h2>Episodes <small>${(episodes || []).length} in ${seasons.size} seasons · tick what you have watched</small></h2>
@@ -153,14 +161,14 @@ function seasonList(showId, seasons) {
   return list.map(([n, eps]) => {
     const aired = eps.filter(isAired);
     const done = aired.filter((e) => tracker.isWatched(showId, e.id)).length;
-    return `<details ${n === openSeason ? "open" : ""} data-season="${n}">
-      <summary>Season ${n} <small>${done} / ${aired.length} watched${eps.length > aired.length ? ` · ${eps.length - aired.length} upcoming` : ""}</small></summary>
-      ${aired.length ? `<button class="wl-btn small season-btn" data-season-toggle="${n}">${done === aired.length ? "Unmark season" : "Mark season as watched"}</button>` : ""}
+    return `<details ${n === openSeason ? "open" : ""} data-season="${int(n)}">
+      <summary>Season ${int(n)} <small>${done} / ${aired.length} watched${eps.length > aired.length ? ` · ${eps.length - aired.length} upcoming` : ""}</small></summary>
+      ${aired.length ? `<button class="wl-btn small season-btn" data-season-toggle="${int(n)}">${done === aired.length ? "Unmark season" : "Mark season as watched"}</button>` : ""}
       <ol class="episodes">${eps.map((e) => `<li class="${tracker.isWatched(showId, e.id) ? "seen" : ""}">
-        <input type="checkbox" data-ep="${e.id}" ${tracker.isWatched(showId, e.id) ? "checked" : ""} ${isAired(e) ? "" : "disabled"}
-          aria-label="Watched: S${n}E${e.number ?? "?"} ${esc(e.name)}">
-        <span class="ep">E${e.number ?? "–"}</span> ${esc(e.name)}
-        ${e.rating?.average ? `<span class="ep-rating">★ ${e.rating.average}</span>` : ""}
+        <input type="checkbox" data-ep="${int(e.id)}" ${tracker.isWatched(showId, e.id) ? "checked" : ""} ${isAired(e) ? "" : "disabled"}
+          aria-label="Watched: S${int(n)}E${int(e.number)} ${esc(e.name)}">
+        <span class="ep">E${e.number == null ? "–" : int(e.number)}</span> ${esc(e.name)}
+        ${num(e.rating?.average) ? `<span class="ep-rating">★ ${num(e.rating.average)}</span>` : ""}
         <time>${esc(e.airdate || "TBA")}</time></li>`).join("")}</ol>
     </details>`;
   }).join("");
@@ -173,6 +181,8 @@ function refreshProgress() {
   document.querySelectorAll("#seasons details").forEach((d) => { d.open = open.includes(d.dataset.season); });
   document.getElementById("show-progress").innerHTML = progressBar(show.id);
 }
+
+view.addEventListener("click", (e) => { if (e.target.closest("[data-back]")) history.back(); });
 
 view.addEventListener("change", (e) => {
   const box = e.target.closest("[data-ep]");
@@ -193,7 +203,7 @@ view.addEventListener("click", (e) => {
 // average episode rating per season, as a small bar chart
 function seasonChart(seasons) {
   const rows = [...seasons].map(([n, eps]) => {
-    const r = eps.map((e) => e.rating?.average).filter(Boolean);
+    const r = eps.map((e) => Number(e.rating?.average)).filter((x) => Number.isFinite(x) && x > 0);
     return { n, avg: r.length ? r.reduce((a, b) => a + b, 0) / r.length : null, count: r.length };
   }).filter((x) => x.avg !== null);
   if (rows.length < 2) return "";
@@ -218,10 +228,11 @@ const COUNTRIES = { US: "United States", GB: "United Kingdom", DE: "Germany", PT
 
 async function renderSchedule() {
   const params = new URLSearchParams(location.hash.split("?")[1] || "");
-  const country = params.get("c") || "US";
-  const date = params.get("d") || today();
+  // values from the URL are checked: only listed countries and a real YYYY-MM-DD date
+  const country = COUNTRIES[params.get("c")] ? params.get("c") : "US";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") || "") ? params.get("d") : today();
   view.innerHTML = `
-    <h1>On TV</h1>
+    <h1>Tonight on TV</h1>
     <form class="filters" id="sched-form">
       <select name="c">${Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}" ${k === country ? "selected" : ""}>${v}</option>`).join("")}</select>
       <input type="date" name="d" value="${esc(date)}">
@@ -241,8 +252,8 @@ async function renderSchedule() {
     box.innerHTML = `<table class="schedule"><thead><tr><th>Time</th><th>Show</th><th>Episode</th><th>Channel</th><th></th></tr></thead><tbody>
       ${items.map((e) => `<tr>
         <td class="time">${esc(e.airtime || "–")}</td>
-        <td><a href="#/show/${e.show.id}">${esc(e.show.name)}</a></td>
-        <td>${e.season ? `S${e.season}E${e.number ?? "?"} ` : ""}${esc(e.name)}</td>
+        <td><a href="#/show/${int(e.show.id)}">${esc(e.show.name)}</a></td>
+        <td>${e.season ? `S${int(e.season)}E${int(e.number)} ` : ""}${esc(e.name)}</td>
         <td>${esc(e.show.network?.name || "")}</td>
         <td><button class="wl-btn small ${watchlist.has(e.show.id) ? "on" : ""}" data-wl="${e.show.id}">${watchlist.has(e.show.id) ? "✓ On watchlist" : "+ Watchlist"}</button></td>
       </tr>`).join("")}</tbody></table>`;
@@ -300,11 +311,11 @@ async function renderUpNext() {
   rows.sort((a, b) => (a.nextAir?.airdate || "9999").localeCompare(b.nextAir?.airdate || "9999") || b.left - a.left);
   box.innerHTML = `<table class="schedule upnext"><thead><tr><th>Show</th><th>Continue with</th><th>Left</th><th>New episode</th></tr></thead><tbody>
     ${rows.map((r) => `<tr>
-      <td><a href="#/show/${r.show.id}">${esc(r.show.name)}</a>${progressBar(r.show.id)}</td>
+      <td><a href="#/show/${int(r.show.id)}">${esc(r.show.name)}</a>${progressBar(r.show.id)}</td>
       <td>${r.error ? `<span class="status error">could not load</span>` : r.nextToWatch
-        ? `S${r.nextToWatch.season}E${r.nextToWatch.number ?? "?"} ${esc(r.nextToWatch.name)}` : `<span class="meta">all caught up ✓</span>`}</td>
+        ? `S${int(r.nextToWatch.season)}E${int(r.nextToWatch.number)} ${esc(r.nextToWatch.name)}` : `<span class="meta">all caught up ✓</span>`}</td>
       <td>${r.error ? "" : r.left}</td>
-      <td>${r.nextAir ? `<b>${esc(r.nextAir.airdate)}</b> <span class="meta">S${r.nextAir.season}E${r.nextAir.number ?? "?"}</span>` : `<span class="meta">${esc(r.show.status === "Ended" ? "show ended" : "not announced")}</span>`}</td>
+      <td>${r.nextAir ? `<b>${esc(r.nextAir.airdate)}</b> <span class="meta">S${int(r.nextAir.season)}E${int(r.nextAir.number)}</span>` : `<span class="meta">${esc(r.show.status === "Ended" ? "show ended" : "not announced")}</span>`}</td>
     </tr>`).join("")}</tbody></table>`;
 }
 

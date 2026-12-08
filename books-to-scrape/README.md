@@ -36,7 +36,7 @@ Version 1 only answered *"how do prices change?"*. In version 2 we added differe
 2. On each page, collects the 20 links to the book detail pages.
 3. Opens every detail page and extracts: **UPC** (unique product code), title, category (from the breadcrumb), star rating (CSS class `star-rating Three` → 3), price incl. tax, availability and stock count (`In stock (22 available)` → 22), number of reviews, description and image URL.
 
-Being polite and robust: 0.5 s pause between requests, a custom User-Agent, 3 retries with backoff, and one broken page does not stop the whole run (it is counted as an error).
+Being polite and robust: 0.5 s pause between requests, a custom User-Agent, 3 retries with backoff, and one broken page (catalogue or book page) does not stop the whole run: it is skipped and counted as an error in `scrape_runs.errors`.
 
 Test in small steps: `--limit 5` (5 books) → `--pages 3` (60 books) → no flag (all 1,000).
 
@@ -68,7 +68,9 @@ Design decisions:
 - **Views compute the analysis on read** (`book_overview`, `price_changes` in Supabase; `latest_books`, `category_stats`, `rating_summary`, `value_picks` in SQLite), so results are never stored twice and always match the data.
 - **Security:** row level security is on in Supabase. The publishable key in `frontend/app.js` can only **read** (it is meant to be public). Only the scraper, with the secret key from `scraper/.env`, can write. `.env` is in `.gitignore`; only `.env.example` with placeholders is committed.
 
-Current data in Supabase: 1,000 books, 50 categories, 2 runs, 2,000 price snapshots.
+Data in Supabase at the time of writing (December 2026): 1,000 books, 50 categories, 2 runs, 2,000 price snapshots.
+
+Note: the column `scrape_runs.price_changes` exists in the schema but is not filled by the scraper (it stays 0); price changes are counted by the `price_changes` view instead.
 
 ## User interaction
 **Dashboard** (link above, or open `frontend/index.html`):
@@ -101,8 +103,8 @@ python analyse.py                                     # report in reports/
 **3. Tests (no internet needed):**
 ```bash
 cd books-to-scrape
-pip install -r scraper/requirements-dev.txt           # pytest
-python -m pytest tests                                # 6 tests
+pip install -r scraper/requirements-dev.txt           # requests, beautifulsoup4, pytest (or reuse the venv from step 2)
+python -m pytest tests                                # 7 tests
 ```
 
 **4. Your own Supabase project (optional):**
@@ -112,7 +114,6 @@ python -m pytest tests                                # 6 tests
 4. In `frontend/app.js`, set `SUPABASE_URL` and `SUPABASE_KEY` (the **publishable** key) to your project.
 
 ## Learning
-<!-- Read this and change it into your own words before submitting. -->
 - **What I learned:** how to scrape a site without an API (HTML structure, CSS selectors, pagination, polite request rates) and how to design a database: separating master data from data that changes over time, natural keys and upserts, and computing analysis in views. In version 2 I learned that the same tables can live in two databases (PostgreSQL and SQLite) and that tests with hand-written HTML make the parser testable without the website.
 - **Challenge 1:** prices on books.toscrape.com never change, so the price history was always empty. **Approach:** a `--simulate-changes` option whose rows are flagged `is_simulated` and labelled *Sim*, so fake data can never be mistaken for real data.
 - **Challenge 2 (version 2):** I expected better-rated books to be more expensive. The *Insights* tab shows a correlation of about **0.03**, so no relationship: the average price is about £35 for every star rating. **Approach:** I kept the chart because a "no result" is still a result, and it shows that the sandbox prices are random. I also noticed two odd categories, *Default* (152 books) and *Add a comment* (67). They really exist on the website, so I left them unchanged and documented them instead of "fixing" the data.
@@ -124,4 +125,4 @@ python -m pytest tests                                # 6 tests
 - Not stored: price excl. tax and tax (always equal / £0 on this site).
 - Free Supabase projects pause after about a week without use. If the dashboard shows "Could not load data", the project has to be restored in the Supabase dashboard.
 - Covers and book data belong to books.toscrape.com, a sandbox site for practice.
-- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, the SQL, tests, debugging and documentation. Libraries: `requests`, `beautifulsoup4`, `pytest`. The screenshots are made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude.
+- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, the SQL, tests, debugging and documentation. Libraries: `requests`, `beautifulsoup4`, `pytest`. The screenshots are made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude; we reviewed the findings and decided which ones to fix.

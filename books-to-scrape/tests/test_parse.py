@@ -43,3 +43,21 @@ def test_simulate_changes_marks_every_changed_price():
     assert len(flagged) == changed
     assert all(b["price"] != 10.0 for b in flagged)
     assert all(b["price"] == 10.0 for b in books if not b["is_simulated"])
+
+
+def test_broken_catalogue_page_is_skipped(monkeypatch):
+    """A catalogue page that keeps failing is counted as an error; the run goes on."""
+    import requests
+    import books_scraper
+
+    calls = []
+
+    def fake_fetch(session, url, delay, retries=3):
+        calls.append(url)
+        if url.endswith("page-1.html"):
+            raise requests.ConnectionError("simulated network error")
+        return None  # page 2 = "past the last page"
+
+    monkeypatch.setattr(books_scraper, "fetch", fake_fetch)
+    books, errors, pages = books_scraper.scrape(delay=0)
+    assert books == [] and errors == 1 and len(calls) == 2
