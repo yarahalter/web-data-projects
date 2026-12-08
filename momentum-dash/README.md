@@ -33,7 +33,7 @@ In version 1 the "Not included" list named a settings page and a links panel as 
 
 Version 2 no longer uses the BigDataCloud reverse-geocoding service; all weather data now comes from one provider (Open-Meteo).
 
-**Privacy:** to get the weather, the rounded coordinates (or the city you typed) are sent to Open-Meteo; to get a photo of the right size, the screen size is sent to Picsum. Nothing else leaves the browser.
+**Privacy:** to get the weather, the rounded coordinates (or the city you typed) are sent to Open-Meteo; to get a photo of the right size, the screen size is sent to Picsum. Picsum also receives the date (used as the photo seed). Nothing else leaves the browser.
 
 **Permissions** (`manifest.json`): `storage` to save your data, `geolocation` for local weather. No `host_permissions` are needed because Open-Meteo and Picsum allow cross-origin requests.
 
@@ -86,4 +86,4 @@ Files: `manifest.json` (Manifest V3), `newtab.html`, `style.css`, `app.js` (cloc
 - With location access and no city set, the place is shown as "My location", not the city name.
 - The quote list is small (14 quotes). Picsum photos are random stock photos.
 - Only tested in Chromium-based browsers (Chrome, Edge).
-- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging, tests and documentation. APIs: Picsum Photos, Open-Meteo (forecast + geocoding). No external libraries. Screenshots made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude; we reviewed the findings and decided which ones to fix.
+- **Assistance:** built with help from the AI assistant Claude (Anthropic) for code structure, debugging, browser tests with mocked API data and documentation. APIs: Picsum Photos, Open-Meteo (forecast + geocoding). No external libraries. Screenshots made by `tools/take_screenshots.py` (Playwright) in GitHub Actions. The audit (see [AUDIT.md](AUDIT.md)) was run with Claude; we reviewed the findings and decided which ones to fix.

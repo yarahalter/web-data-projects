@@ -79,7 +79,7 @@ function importBackup(text) {
     if (!/^\d+$/.test(id) || !Array.isArray(w?.eps)) continue;
     const e = tracker.entry(id);
     e.eps = [...new Set([...e.eps, ...w.eps.filter(Number.isInteger)])].slice(0, 5000);
-    e.total = Math.max(e.total, Number(w.total) || 0);
+    e.total = Math.min(5000, Math.max(e.total, Number(w.total) || 0));
     e.name = e.name || String(w.name || "").slice(0, 200);
   }
   try { localStorage.setItem("watchlist", JSON.stringify(watchlist.data)); } catch { /* storage blocked */ }

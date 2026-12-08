@@ -5,6 +5,8 @@ const SUPABASE_KEY = "sb_publishable_BipzMkF7LuCK7TOoztjVkQ_Xd8TnuZg";
 const PAGE = 48;
 
 const $ = (id) => document.getElementById(id);
+// image and page links from the database must be web addresses (http/https)
+const safeUrl = (u) => (typeof u === "string" && /^https?:\/\//.test(u) ? u : "");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 const gbp0 = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
@@ -114,7 +116,7 @@ function render() {
   $("count").textContent = `${list.length} books`;
   $("grid").innerHTML = list.slice(0, shown).map((b) => `
     <article class="book" data-id="${b.book_id}" tabindex="0">
-      <div class="cover"><img src="${esc(b.image_url)}" alt="" loading="lazy"><span class="badge abc-${b.abc_class}">${b.abc_class}</span></div>
+      <div class="cover"><img src="${esc(safeUrl(b.image_url))}" alt="" loading="lazy"><span class="badge abc-${b.abc_class}">${b.abc_class}</span></div>
       <h3>${esc(b.title)}</h3>
       <p class="meta">${esc(b.category)} · <span class="stars">${stars(b.rating)}</span></p>
       <p class="price">${gbp.format(b.current_price)} ${b.last_price !== null && b.last_price !== b.current_price ? `<s>${gbp.format(b.last_price)}</s>` : ""}</p>
@@ -134,7 +136,7 @@ async function openDetail(id) {
     dlg.innerHTML = `
       <button class="close" aria-label="Close">×</button>
       <div class="detail">
-        <img src="${esc(b.image_url)}" alt="">
+        <img src="${esc(safeUrl(b.image_url))}" alt="">
         <div>
           <p class="meta">${esc(b.category)} · UPC ${esc(b.upc)}</p>
           <h2>${esc(b.title)}</h2>
@@ -155,7 +157,7 @@ async function openDetail(id) {
           <td>${gbp.format(h.price)} ${h.is_simulated ? `<span class="sim">Sim</span>` : ""}</td><td>${h.stock_count}</td></tr>`).join("")}
       </tbody></table>
       ${extra?.description ? `<h3>Description</h3><p class="desc">${esc(extra.description)}</p>` : ""}
-      <p><a href="${esc(b.product_url)}" target="_blank" rel="noopener">View on books.toscrape.com ↗</a></p>`;
+      <p><a href="${esc(safeUrl(b.product_url))}" target="_blank" rel="noopener">View on books.toscrape.com ↗</a></p>`;
     dlg.querySelector(".close").addEventListener("click", () => dlg.close());
   } catch (err) {
     dlg.innerHTML = `<p class="error">${esc(err.message)}</p>`;

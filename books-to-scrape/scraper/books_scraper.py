@@ -46,6 +46,7 @@ BASE_URL = "https://books.toscrape.com/"
 CATALOGUE_PAGE = BASE_URL + "catalogue/page-{}.html"
 HEADERS = {"User-Agent": "books-scraper-class-project/1.0 (educational use)"}
 RATING_WORDS = {"One": 1, "Two": 2, "Three": 3, "Four": 4, "Five": 5}
+MAX_FAILED_PAGES = 3  # stop after this many catalogue pages fail in a row (site or network down)
 
 
 # --------------------------------------------------------------------------- fetching
@@ -112,17 +113,23 @@ def parse_book(soup, url):
 def scrape(max_pages=None, limit=None, delay=0.5):
     session = requests.Session()
     books, errors, page = [], 0, 1
+    failed_in_a_row = 0
     while True:
         if max_pages and page > max_pages:
             break
         page_url = CATALOGUE_PAGE.format(page)
         try:
             soup = fetch(session, page_url, delay)
-        except requests.RequestException as err:  # a broken catalogue page is skipped, not fatal
+        except requests.RequestException as err:  # a broken catalogue page is skipped, not fatal ...
             errors += 1
+            failed_in_a_row += 1
             print(f"  error on {page_url}: {err}", file=sys.stderr)
+            if failed_in_a_row >= MAX_FAILED_PAGES:   # ... but if the site is down, stop instead of looping forever
+                print(f"  {MAX_FAILED_PAGES} catalogue pages failed in a row - stopping", file=sys.stderr)
+                break
             page += 1
             continue
+        failed_in_a_row = 0
         if soup is None:  # past the last page
             break
         for link in book_links(soup, page_url):

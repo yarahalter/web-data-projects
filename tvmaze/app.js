@@ -202,7 +202,8 @@ view.addEventListener("click", (e) => {
 
 // average episode rating per season, as a small bar chart
 function seasonChart(seasons) {
-  const rows = [...seasons].map(([n, eps]) => {
+  const rows = [...seasons].map(([season, eps]) => {
+    const n = int(season);
     const r = eps.map((e) => Number(e.rating?.average)).filter((x) => Number.isFinite(x) && x > 0);
     return { n, avg: r.length ? r.reduce((a, b) => a + b, 0) / r.length : null, count: r.length };
   }).filter((x) => x.avg !== null);
@@ -255,7 +256,7 @@ async function renderSchedule() {
         <td><a href="#/show/${int(e.show.id)}">${esc(e.show.name)}</a></td>
         <td>${e.season ? `S${int(e.season)}E${int(e.number)} ` : ""}${esc(e.name)}</td>
         <td>${esc(e.show.network?.name || "")}</td>
-        <td><button class="wl-btn small ${watchlist.has(e.show.id) ? "on" : ""}" data-wl="${e.show.id}">${watchlist.has(e.show.id) ? "✓ On watchlist" : "+ Watchlist"}</button></td>
+        <td><button class="wl-btn small ${watchlist.has(e.show.id) ? "on" : ""}" data-wl="${int(e.show.id)}">${watchlist.has(e.show.id) ? "✓ On watchlist" : "+ Watchlist"}</button></td>
       </tr>`).join("")}</tbody></table>`;
   } catch (err) { failed(err); }
 }
@@ -277,6 +278,7 @@ function renderWatchlist() {
   document.getElementById("import-file").addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    if (file.size > MAX_BACKUP_BYTES) { document.getElementById("backup-msg").textContent = "Import failed: the file is too big."; return; }
     try {
       const n = importBackup(await file.text());
       renderWatchlist();

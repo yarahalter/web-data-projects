@@ -84,7 +84,7 @@ function renderInsights() {
   const top = [...list].sort((a, b) => valueScore(b) - valueScore(a) || a.title.localeCompare(b.title)).slice(0, 10);
   $("ins-value").innerHTML = top.map((b) => `
     <li class="book" data-id="${b.book_id}" tabindex="0">
-      <img src="${esc(b.image_url)}" alt="" loading="lazy">
+      <img src="${esc(safeUrl(b.image_url))}" alt="" loading="lazy">
       <div><b>${esc(b.title)}</b><span class="meta">${esc(b.category)} · <span class="stars">${stars(b.rating)}</span> · ${gbp.format(b.current_price)}</span></div>
       <span class="score">${valueScore(b).toFixed(2)}</span>
     </li>`).join("");

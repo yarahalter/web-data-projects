@@ -61,3 +61,21 @@ def test_broken_catalogue_page_is_skipped(monkeypatch):
     monkeypatch.setattr(books_scraper, "fetch", fake_fetch)
     books, errors, pages = books_scraper.scrape(delay=0)
     assert books == [] and errors == 1 and len(calls) == 2
+
+
+def test_scraper_stops_when_every_page_fails(monkeypatch):
+    """Site or network down: the scraper must stop, not loop forever (found in audit round 2)."""
+    import requests
+    import books_scraper
+
+    calls = []
+
+    def always_fails(session, url, delay, retries=3):
+        calls.append(url)
+        if len(calls) > 20:
+            raise AssertionError("scraper does not stop")
+        raise requests.ConnectionError("simulated outage")
+
+    monkeypatch.setattr(books_scraper, "fetch", always_fails)
+    books, errors, _ = books_scraper.scrape(delay=0)
+    assert books == [] and errors == books_scraper.MAX_FAILED_PAGES == len(calls)

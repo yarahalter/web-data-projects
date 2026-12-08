@@ -104,7 +104,7 @@ python analyse.py                                     # report in reports/
 ```bash
 cd books-to-scrape
 pip install -r scraper/requirements-dev.txt           # requests, beautifulsoup4, pytest (or reuse the venv from step 2)
-python -m pytest tests                                # 7 tests
+python -m pytest tests                                # 8 tests
 ```
 
 **4. Your own Supabase project (optional):**
