@@ -75,9 +75,16 @@ Without installing: open `newtab.html` directly in a browser (data is then kept 
 Files: `manifest.json` (Manifest V3), `newtab.html`, `style.css`, `app.js` (clock, focus, streak, to-dos, weather, quote), `links.js`, `timer.js`, `settings.js`, `storage.js`, `quotes.js`, `icons/`, `screenshots/`.
 
 ## Learning
-- **What I learned:** how a Chrome extension is built (Manifest V3, `chrome_url_overrides`, permissions, `chrome.storage`) and how to design data that "expires" by itself: the focus stores its date, the timer stores its end time. A countdown in memory would be lost when the tab closes; an end time works in every new tab.
-- **Challenge 1 (version 2):** after adding the links panel, it could not be clicked. **Approach:** with the browser's developer tools (and an automated click test) I found that the centre area of the page is a full-screen layer lying on top of the corners. I set `pointer-events: none` on that layer and turned it back on for its children. This also fixed the weather hover.
-- **Challenge 2:** the new files (`links.js`, `timer.js`, `settings.js`) were loaded after `app.js`, but `app.js` already tried to call their functions: "initLinks is not defined". **Approach:** start everything on `DOMContentLoaded`, when all scripts are loaded. I also changed the date for the daily reset from UTC to local time, because at 00:30 in Lisbon in summer, UTC is still "yesterday".
+**What I learned**
+- How a Chrome extension works: `manifest.json` says which page replaces the new tab and which permissions are needed, and `chrome.storage` keeps the data in the browser.
+- Data can "expire" by itself if I store the right thing. The daily focus stores its date, so it is automatically gone the next day. The timer stores its **end time** instead of the seconds left, so it keeps running correctly even if I close the tab and open a new one.
+- Every external service can fail. That is why every part has a fallback: no location means Lisbon, no weather means the widget is hidden, and the quotes are stored in the extension itself.
+
+**Challenge 1 – buttons that could not be clicked.** After I added the links panel, clicking on it did nothing. In the developer tools I saw that the big centre area (clock, greeting) is an invisible layer that covers the whole screen, including the corners. I made the empty parts of that layer let clicks through (`pointer-events: none`) and turned clicks back on for its content. This also fixed the weather forecast, which did not open on hover before.
+
+**Challenge 2 – the order of the scripts.** After splitting the code into several files (`links.js`, `timer.js`, `settings.js`), the page showed the error "initLinks is not defined". `app.js` was loaded first and tried to start functions that did not exist yet. Now everything starts on `DOMContentLoaded`, when all files are loaded.
+
+**Challenge 3 – privacy.** The audit pointed out that the exact position was sent to the weather service. I now round the coordinates to about 1 km, which is still exact enough for the weather. I also wrote in the README which data leaves the browser.
 
 ## Limitations and assistance
 - No sync across devices (`chrome.storage.sync` is not used) and no choice of own photo.

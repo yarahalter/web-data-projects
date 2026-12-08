@@ -117,9 +117,17 @@ python -m pytest tests                                # 8 tests
 4. In `frontend/app.js`, set `SUPABASE_URL` and `SUPABASE_KEY` (the **publishable** key) to your project.
 
 ## Learning
-- **What I learned:** how to scrape a site without an API (HTML structure, CSS selectors, pagination, polite request rates) and how to design a database: separating master data from data that changes over time, natural keys and upserts, and computing analysis in views. In version 2 I learned that the same tables can live in two databases (PostgreSQL and SQLite) and that tests with hand-written HTML make the parser testable without the website.
-- **Challenge 1:** prices on books.toscrape.com never change, so the price history was always empty. **Approach:** a `--simulate-changes` option whose rows are flagged `is_simulated` and labelled *Sim*, so fake data can never be mistaken for real data.
-- **Challenge 2 (version 2):** I expected better-rated books to be more expensive. The *Insights* tab shows a correlation of about **0.03**, so no relationship: the average price is about £35 for every star rating. **Approach:** I kept the chart because a "no result" is still a result, and it shows that the sandbox prices are random. I also noticed two odd categories, *Default* (152 books) and *Add a comment* (67). They really exist on the website, so I left them unchanged and documented them instead of "fixing" the data.
+**What I learned**
+- Scraping means reading HTML like a map: I look at the page in the browser's developer tools, find the CSS class that holds the data (for example `star-rating Three`) and turn it into a value (3). The site has no API, so this is the only way to get the data.
+- A good database design separates data that stays the same (title, category) from data that changes (price, stock). That is why prices are in their own table `price_snapshots`, one row per book per run. Nothing is overwritten, so I keep the whole history.
+- Calculations can live in the database as views. In version 2 I moved the Insights numbers (category statistics, price per star rating, value ranking) into four Supabase views. The dashboard now only shows what the database calculates.
+- Tests save time. With hand-written HTML files I can test the scraper in under a second, without internet and without waiting 15 minutes for a full run.
+
+**Challenge 1 – the prices never change.** After my second run, all 1,000 prices were exactly the same, so my price history was empty. I could not change the website, so I added `--simulate-changes`. It changes some prices on purpose and marks them `is_simulated`. In the dashboard they have a *Sim* label, so nobody can mistake them for real data.
+
+**Challenge 2 – an unexpected result.** I expected better-rated books to be more expensive. The Insights tab shows a correlation of 0.03, which means no relationship: a 1-star book costs about £35 on average, a 5-star book too. I kept the chart anyway, because "no relationship" is also a result. I also found two strange categories, *Default* and *Add a comment*. I checked the website: they really exist there, so I did not change the data but wrote it down.
+
+**Challenge 3 – my own fix created a bug.** The audit told me that one broken catalogue page stopped the whole run, so I made the scraper skip it. In the second audit round it turned out that this could make the scraper run forever if the website is down. Now it stops after 3 failed pages in a row, and a test checks exactly this case. I learned that every fix needs to be checked again.
 
 ## Limitations and assistance
 - Price changes in the database are **simulated** (see above); real prices are static.

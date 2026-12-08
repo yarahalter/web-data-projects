@@ -48,6 +48,17 @@ Publication audit before making the repository public. Sanitized: no secret valu
 - Browser test (Playwright, TVmaze replaced by test data): search, watchlist, show page, season chart, "mark season as watched", single episodes, future episodes cannot be ticked, Up next, backup export → clear storage → import, wrong backup file refused, schedule URL with an unknown country and an injected parameter falls back safely.
 - XSS check: a show name with `<img src=x onerror=alert(1)>` and a summary with `<img src=x onerror=alert(42)>` → no alert in the fixed version (the version before the fix showed the alert).
 
+## My review
+**Which findings needed action, and why.** This project has no secrets, so the important findings were about **untrusted data**: everything that comes from the TVmaze API, from the URL or from an imported backup file. Finding 3 was a real security problem. I proved it with a test (the alert appeared) before I fixed it, and tested again afterwards. Findings 4 to 7 were only "possible" problems, but each fix was small, so I fixed them all: numbers are forced to be numbers, image links must be `https`, and the URL and backup files are checked before they are used.
+
+**What I decided not to change.** I did not add a Content Security Policy. The app must also work when someone simply opens `index.html` from their computer, and a strict policy would need testing in all these cases. I wrote this down as a possible next step instead.
+
+**What surprised me.** I thought my `esc()` function made the app safe. The audit showed me that the danger can be in a place I did not think of: not when text is shown, but when HTML is only read. Since then I ask "where does this data come from?" for every value I put on the page.
+
+**My decisions after the audits.** I chose the MIT licence for the repository. The TVmaze data itself stays under TVmaze's licence (CC BY-SA), which is credited in the footer. I removed every personal name from the repository and its history.
+
+**What I would do differently next time.** Test with "evil" data (HTML in names, strange URLs) from the first day, not only at the end.
+
 ## Remaining limitations
 - ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root.
 - No Content Security Policy (see finding 12).

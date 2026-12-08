@@ -47,6 +47,17 @@ Publication audit before making the repository public. Sanitized: no secret valu
 - Browser test (Playwright, with the weather and photo APIs replaced by test data): name, focus, streak over 3 days, links (a `javascript:` address is refused), timer (focus → break → 🍅 counter), settings (12-hour clock, °F, city search, hide quote), "Delete all my data". No JavaScript errors.
 - The same test found two bugs before the audit: the centre layer blocked all clicks on the links and weather, and `initLinks` was called before `links.js` was loaded. Both fixed (see README → Learning).
 
+## My review
+**Which findings needed action, and why.** I fixed everything that made the README untrue or could expose data. "Delete all my data" was the most important one: the button said it deletes everything, but the keys stayed in the storage. A user who trusts that button must really get their data deleted, so I changed the code instead of only changing the README. The `.pem` rule in `.gitignore` was also important even though no such file exists yet: if I ever pack the extension, the private key would be in the folder, and one `git add .` would publish it.
+
+**What I decided not to change.** I kept the screenshots as PNG, because the text in them stays sharp and the size is fine for this repository. I did not pin the GitHub Actions to commit hashes, because the workflow uses no secrets and only runs when I start it by hand.
+
+**What surprised me.** I did not think about privacy at all at the beginning. The weather needs a location, but it does not need my exact position. Rounding the coordinates was a two-line change that protects the user.
+
+**My decisions after the audits.** I chose the MIT licence, so others may reuse the code as long as they keep the licence text. I also removed every personal name from the repository and from the Git history, because the repository is public and personal data does not belong there.
+
+**What I would do differently next time.** Run the audit earlier, not only at the end, and write down which data leaves the browser from the start.
+
 ## Remaining limitations
 - ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root.
 - Not verified: whether Chrome shows a location prompt for the installed extension (README describes both cases).

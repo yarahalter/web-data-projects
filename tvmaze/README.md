@@ -69,9 +69,16 @@ No installation, no dependencies, no API key.
 Files: `index.html`, `style.css`, `api.js` (API client with cache and retry), `tracker.js` (watched episodes, progress, backup), `app.js` (views and router), `screenshots/`.
 
 ## Learning
-- **What I learned:** how to work with a REST API from the browser: reading the documentation, choosing endpoints, combining data with `embed`, and handling missing fields (many shows have no image, rating or network). In version 2: how to connect API data with the user's own data in a sensible structure.
-- **Challenge 1:** TVmaze texts contain HTML and come from an external source, so `innerHTML` with raw data would allow cross-site scripting. **Approach:** all external text goes through `esc()`, numbers are forced to numbers, image and website links must start with `https://` / `http(s)://`. The audit found that my first way of turning summaries into plain text (`div.innerHTML = summary`) was still unsafe: I tested it with a fake summary containing `<img src=x onerror=alert(42)>` and the alert really appeared. Now `DOMParser` is used, which builds an inert document, and the same test shows no alert.
-- **Challenge 2 (version 2):** where to store watched episodes so the watchlist can show progress without loading every episode list again. **Approach:** I store the episode IDs per show plus the number of aired episodes, which is updated whenever the show page or *Up next* is opened. Because `localStorage` is lost when browser data is cleared, I added the JSON backup.
+**What I learned**
+- How to read API documentation and pick the right endpoints. With `embed[]` I get a show, its cast and its next episode in **one** request instead of three. That matters because TVmaze only allows about 20 requests per 10 seconds.
+- API data is often incomplete: many shows have no image, no rating or no network. The code has to work in every one of these cases.
+- How to combine data from the API with the user's own data: the watched episodes are stored by their TVmaze ID, so they still match when the show is loaded again.
+
+**Challenge 1 – a security hole I did not see.** I already escaped all API text with `esc()`. But to turn the HTML summaries into plain text, I put them into an invisible `div`. The audit said this can still run code. I tested it with a fake summary containing `<img src=x onerror=alert(42)>`, and the alert really appeared. I replaced it with `DOMParser`, which reads HTML without running anything, and the same test showed no alert. I learned that "invisible" does not mean "safe".
+
+**Challenge 2 – where to store the progress.** The watchlist should show "12 / 30 watched" without loading every episode list again. I store the watched episode IDs per show and also the number of aired episodes. This number is updated whenever the show page or *Up next* is opened.
+
+**Challenge 3 – data that only lives in one browser.** `localStorage` is lost when browser data is cleared. I added an export and import of a JSON backup. Because an imported file comes from outside, the app checks every field before using it and refuses files that are too big.
 
 ## Limitations and assistance
 - Data stays in one browser (plus manual backups); there is no account or sync.

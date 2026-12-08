@@ -50,6 +50,17 @@ Publication audit before making the repository public. Sanitized: no secret valu
 - Dashboard browser test with test data: catalogue, CSV export (1,000 rows, quotes in titles escaped correctly), Insights tab, category sorting and filtering, detail view. No JavaScript errors.
 - Live Supabase project (read-only query): RLS on for `categories`, `books`, `scrape_runs`, `price_snapshots`; only `SELECT` policies for `anon`/`authenticated`; views `book_overview` and `price_changes` with `security_invoker=true`.
 
+## My review
+**Which findings needed action, and why.** The most important check was about secrets, because this is the only project with a database and a secret key. The audit confirmed that `.env` was never committed and that only `.env.example` with placeholders is in Git. The key in `frontend/app.js` is the **publishable** key, which is made to be public. I did not just trust that: I checked in the live database that row level security is on and that the public key can only read. I also fixed the test setup (`requirements-dev.txt`), because someone who wants to try my project must be able to run the tests with the instructions in the README.
+
+**The finding that taught me the most.** In round 2 the auditor found that my own fix from round 1 could make the scraper run forever when the website is down. This showed me why the guidelines ask to repeat the audit: a fix can create a new problem. Now there is a limit of 3 failed pages and a test for exactly this case.
+
+**What I decided not to change.** The column `scrape_runs.price_changes` is never filled. I kept it and documented it, because removing it would change the structure of the live database that the dashboard already uses.
+
+**My decisions after the audits.** I decided that the Insight numbers should be calculated by the database (four views in Supabase), not only in the browser, so the database does the analysis and the dashboard only shows it. I kept the scraper in Python and running on my computer, which keeps it simple to test. I chose the MIT licence and removed every personal name from the repository and its history.
+
+**What I would do differently next time.** Write the tests at the same time as the scraper, not afterwards, and test the "site is down" case from the beginning.
+
 ## Remaining limitations
 - ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root.
 - ~~A person's name in the root README~~ – **resolved after round 3:** removed from all files and from the Git history (rewritten with `git filter-repo`; commit references in this file updated).
