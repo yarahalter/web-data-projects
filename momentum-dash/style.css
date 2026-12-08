@@ -13,11 +13,16 @@ body {
 .bg.loaded { opacity: 1; }
 .shade { position: fixed; inset: 0; background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.1) 40%, rgba(0,0,0,.4)); }
 
-.top, .center, .bottom, .todo { position: relative; z-index: 1; }
+.top, .center, .bottom, .todo, .settings-panel { position: relative; z-index: 1; }
 
-.top { display: flex; justify-content: flex-end; padding: 20px 28px; }
-.weather { display: flex; align-items: baseline; gap: 8px; font-size: 22px; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 28px; }
+.weather { position: relative; text-align: right; cursor: default; outline: none; }
+.w-now { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; font-size: 22px; }
 .w-place { font-size: 14px; opacity: .85; }
+/* 3-day forecast appears on hover / keyboard focus */
+.forecast { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; max-height: 0; overflow: hidden; opacity: 0; transition: opacity .2s, max-height .2s; }
+.weather:hover .forecast, .weather:focus .forecast { max-height: 120px; opacity: .95; }
+.forecast li { padding: 2px 0; white-space: pre; }
 
 .center {
   position: fixed; inset: 0; display: flex; flex-direction: column;
@@ -76,3 +81,44 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: #fff; cursor: 
   .todo-toggle { justify-self: center; }
   .todo { left: 12px; right: 12px; width: auto; }
 }
+
+/* ---------- version 2: links, timer, streak, settings ---------- */
+.text-btn { background: none; border: 0; color: #fff; font: inherit; font-size: 15px; cursor: pointer; text-shadow: inherit; padding: 0; opacity: .9; }
+.text-btn:hover, .text-btn:focus-visible { opacity: 1; text-decoration: underline; }
+.small-btn { font: inherit; font-size: 14px; background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 14px; cursor: pointer; text-shadow: none; }
+.small-btn:hover { background: rgba(255,255,255,.3); }
+.panel { background: rgba(15,15,15,.85); border-radius: 10px; padding: 14px 16px; text-shadow: none; backdrop-filter: blur(6px); }
+.links { position: relative; }
+.links-panel { position: absolute; top: 30px; left: 0; width: 280px; z-index: 3; }
+.links-panel ul { list-style: none; margin: 0 0 10px; padding: 0; }
+.links-panel li { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+.links-panel li a { color: #fff; text-decoration: none; }
+.links-panel li a:hover { text-decoration: underline; }
+.links-panel li.empty { opacity: .6; font-size: 14px; }
+.links-panel li:hover .icon-btn { opacity: .8; }
+.links-panel input, .settings-panel input:not([type="checkbox"]), .settings-panel select {
+  width: 100%; text-align: left; font-size: 14px; border-bottom-width: 1px; padding: 5px 0; margin-bottom: 8px; }
+.form-msg { font-size: 13px; margin: 4px 0 0; opacity: .85; }
+.streak { font-size: 16px; margin: 12px 0 0; min-height: 1.2em; }
+.timer { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 28px; font-size: 16px; flex-wrap: wrap; }
+.timer-label { text-transform: uppercase; letter-spacing: .1em; font-size: 12px; opacity: .85; }
+.timer-display { font-size: 26px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.timer-count { font-size: 14px; opacity: .9; }
+.bottom-left { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.settings-panel { position: fixed; left: 24px; bottom: 70px; width: 300px; z-index: 3; }
+.settings-panel h2 { font-size: 16px; margin: 0 0 10px; }
+.settings-panel label.row { display: block; font-size: 13px; font-weight: 400; margin: 0; opacity: .9; }
+.settings-panel select { color: #fff; background: transparent; border: 0; border-bottom: 1px solid rgba(255,255,255,.8); }
+.settings-panel select option { color: #000; }
+.settings-panel fieldset { border: 0; padding: 0; margin: 4px 0 12px; }
+.settings-panel legend { font-size: 13px; opacity: .9; margin-bottom: 4px; }
+.settings-panel label.check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin: 0 12px 0 0; }
+.settings-panel .check input { width: 15px; height: 15px; }
+.danger { color: #ffb4a8; font-size: 13px; margin-top: 12px; }
+/* the centre area covers the whole screen; let clicks pass through its empty parts
+   so the links, weather and settings underneath stay clickable */
+.center { pointer-events: none; }
+.center > * { pointer-events: auto; }
+.top { z-index: 2; }
+/* a hidden quote keeps its grid cell, so the Todo button stays on the right */
+.quote[hidden] { display: block; visibility: hidden; }

@@ -11,10 +11,25 @@
   <div class="shade"></div>
 
   <header class="top">
-    <div class="weather" id="weather" title="Weather from Open-Meteo">
-      <span class="w-icon" id="w-icon"></span>
-      <span class="w-temp" id="w-temp">–</span>
+    <div class="links" id="links">
+      <button class="text-btn" id="links-toggle" aria-expanded="false" aria-controls="links-panel">Links</button>
+      <div class="panel links-panel" id="links-panel" hidden>
+        <ul id="link-list"></ul>
+        <form id="link-form">
+          <input id="link-url" placeholder="Web address, e.g. github.com" autocomplete="off" maxlength="300" aria-label="Web address">
+          <input id="link-title" placeholder="Name (optional)" autocomplete="off" maxlength="40" aria-label="Link name">
+          <button class="small-btn">Add link</button>
+          <p class="form-msg" id="link-error" role="alert"></p>
+        </form>
+      </div>
+    </div>
+    <div class="weather" id="weather" title="Weather from Open-Meteo" tabindex="0">
+      <div class="w-now">
+        <span class="w-icon" id="w-icon"></span>
+        <span class="w-temp" id="w-temp">–</span>
+      </div>
       <span class="w-place" id="w-place"></span>
+      <ul class="forecast" id="forecast" aria-label="Forecast for the next 3 days"></ul>
     </div>
   </header>
 
@@ -41,11 +56,23 @@
           <button class="icon-btn" id="focus-clear" title="Clear focus" aria-label="Clear focus">×</button>
         </p>
       </div>
+      <p class="streak" id="streak"></p>
+    </section>
+
+    <section class="timer" aria-label="Focus timer">
+      <span class="timer-label" id="timer-label">Focus timer</span>
+      <span class="timer-display" id="timer-display" aria-live="polite">25:00</span>
+      <button class="small-btn" id="timer-start">Start 25 min</button>
+      <button class="small-btn" id="timer-stop" hidden>Stop</button>
+      <span class="timer-count" id="timer-count"></span>
     </section>
   </main>
 
   <footer class="bottom">
-    <span class="photo-credit" id="photo-credit"></span>
+    <div class="bottom-left">
+      <button class="text-btn" id="settings-toggle" aria-expanded="false" aria-controls="settings-panel" title="Settings">⚙ Settings</button>
+      <span class="photo-credit" id="photo-credit"></span>
+    </div>
     <blockquote class="quote" id="quote">
       <p id="quote-text"></p>
       <cite id="quote-author"></cite>
@@ -59,8 +86,32 @@
     <form id="todo-form"><input id="todo-input" placeholder="New todo" autocomplete="off" maxlength="120"></form>
   </aside>
 
+  <aside class="panel settings-panel" id="settings-panel" hidden>
+    <h2>Settings</h2>
+    <form id="settings-form">
+      <label class="row">Your name <input name="name" maxlength="30" autocomplete="off"></label>
+      <label class="row">Clock
+        <select name="clock"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
+      <label class="row">Temperature
+        <select name="unit"><option value="celsius">°C</option><option value="fahrenheit">°F</option></select></label>
+      <label class="row">Weather city <input name="city" placeholder="empty = my location" maxlength="60" autocomplete="off"></label>
+      <fieldset>
+        <legend>Show</legend>
+        <label class="check"><input type="checkbox" name="showWeather"> Weather</label>
+        <label class="check"><input type="checkbox" name="showQuote"> Quote</label>
+        <label class="check"><input type="checkbox" name="showLinks"> Links</label>
+      </fieldset>
+      <button class="small-btn">Save</button>
+      <span class="form-msg" id="settings-msg" role="status"></span>
+    </form>
+    <button class="text-btn danger" id="settings-reset">Delete all my data</button>
+  </aside>
+
   <script src="storage.js"></script>
   <script src="quotes.js"></script>
   <script src="app.js"></script>
+  <script src="links.js"></script>
+  <script src="timer.js"></script>
+  <script src="settings.js"></script>
 </body>
 </html>

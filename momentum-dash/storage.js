@@ -7,11 +7,11 @@ const store = (() => {
   async function get(key, fallback = null) {
     if (hasChrome) {
       const out = await chrome.storage.local.get(key);
-      return key in out ? out[key] : fallback;
+      return out[key] ?? fallback; // missing or null -> fallback
     }
     try {
       const raw = localStorage.getItem(key);
-      return raw === null ? fallback : JSON.parse(raw);
+      return raw === null ? fallback : (JSON.parse(raw) ?? fallback);
     } catch {
       return fallback;
     }

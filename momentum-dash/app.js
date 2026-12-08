@@ -1,6 +1,13 @@
 // Momentum Dash replica - all logic for the new tab page.
 const $ = (id) => document.getElementById(id);
-const todayKey = () => new Date().toISOString().slice(0, 10); // "2026-11-20"
+// local date (not UTC), so the focus resets at local midnight: "2026-12-08"
+const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// ------------------------------------------------------------------ settings (version 2)
+// Changed in the settings panel (settings.js). Defaults are used until the user saves.
+const DEFAULT_SETTINGS = { clock24: true, unit: "celsius", city: null, showQuote: true, showWeather: true, showLinks: true };
+let settings = { ...DEFAULT_SETTINGS };
+async function loadSettings() { settings = { ...DEFAULT_SETTINGS, ...(await store.get("settings", {})) }; }
 
 // ------------------------------------------------------------------ clock + greeting
 let userName = "";
@@ -14,7 +21,8 @@ function partOfDay(hour) {
 
 function tick() {
   const now = new Date();
-  $("clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  $("clock").textContent = now.toLocaleTimeString(settings.clock24 ? "en-GB" : "en-US",
+    { hour: settings.clock24 ? "2-digit" : "numeric", minute: "2-digit", hour12: !settings.clock24 }).replace(/\s?[AP]M$/i, "");
   if (userName) $("greeting").textContent = `Good ${partOfDay(now.getHours())}, ${userName}.`;
 }
 
@@ -64,6 +72,11 @@ async function initFocus() {
     const focus = await store.get("focus");
     focus.done = $("focus-check").checked;
     await store.set("focus", focus);
+    // remember finished days for the streak: { "2026-12-08": true, ... } (last 60 days only)
+    const history = await store.get("focusHistory", {});
+    if (focus.done) history[focus.date] = true; else delete history[focus.date];
+    const keep = Object.keys(history).sort().slice(-60);
+    await store.set("focusHistory", Object.fromEntries(keep.map((k) => [k, true])));
     renderFocus(focus);
   });
 
@@ -82,6 +95,20 @@ function renderFocus(focus) {
   $("focus-text").textContent = focus.text;
   $("focus-check").checked = focus.done;
   $("focus-display").classList.toggle("is-done", focus.done);
+  renderStreak();
+}
+
+// streak = number of days in a row (ending today or yesterday) on which the focus was ticked off
+function streakLength(history, today = new Date()) {
+  const day = new Date(today);
+  if (!history[todayKey(day)]) day.setDate(day.getDate() - 1); // today not done yet: count up to yesterday
+  let n = 0;
+  while (history[todayKey(day)]) { n++; day.setDate(day.getDate() - 1); }
+  return n;
+}
+async function renderStreak() {
+  const n = streakLength(await store.get("focusHistory", {}));
+  $("streak").textContent = n ? `🔥 ${n}-day focus streak` : "";
 }
 
 // ------------------------------------------------------------------ to-dos
@@ -171,22 +198,40 @@ const WMO = { 0: "☀️", 1: "🌤️", 2: "⛅", 3: "☁️", 45: "🌫️", 4
   61: "🌧️", 63: "🌧️", 65: "🌧️", 71: "🌨️", 73: "🌨️", 75: "❄️", 80: "🌦️", 81: "🌧️", 82: "⛈️", 95: "⛈️", 96: "⛈️", 99: "⛈️" };
 
 async function initWeather() {
+  $("weather").hidden = !settings.showWeather;
+  if (!settings.showWeather) return;
+  // the cache is only valid for the same city and unit
+  const cacheKey = `${settings.city?.name || "auto"}|${settings.unit}`;
   const cached = await store.get("weather", null);
-  if (cached && Date.now() - cached.time < WEATHER_TTL) return renderWeather(cached);
+  if (cached && cached.key === cacheKey && Date.now() - cached.time < WEATHER_TTL) return renderWeather(cached);
 
-  let coords;
-  try { coords = await getPosition(); }
-  catch { coords = { latitude: 38.72, longitude: -9.14, fallback: true }; } // Lisbon if location is denied
+  // 1) city chosen in settings  2) browser location  3) Lisbon
+  let coords, place;
+  if (settings.city) {
+    coords = settings.city; place = settings.city.name;
+  } else {
+    try { coords = await getPosition(); place = "My location"; }
+    catch { coords = { latitude: 38.72, longitude: -9.14 }; place = "Lisbon"; }
+  }
 
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}&longitude=${coords.longitude}&current=temperature_2m,weather_code&timezone=auto`;
-    const data = await (await fetch(url)).json();
-    const place = coords.fallback ? "Lisbon" : await placeName(coords);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}&longitude=${coords.longitude}` +
+      `&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min` +
+      `&forecast_days=4&temperature_unit=${settings.unit}&timezone=auto`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
     const weather = {
+      key: cacheKey,
       time: Date.now(),
       temp: Math.round(data.current.temperature_2m),
       code: data.current.weather_code,
-      place
+      place,
+      // next 3 days (index 0 is today)
+      days: data.daily.time.slice(1, 4).map((d, i) => ({
+        date: d, code: data.daily.weather_code[i + 1],
+        max: Math.round(data.daily.temperature_2m_max[i + 1]), min: Math.round(data.daily.temperature_2m_min[i + 1])
+      }))
     };
     await store.set("weather", weather);
     renderWeather(weather);
@@ -202,22 +247,22 @@ function getPosition() {
   });
 }
 
-async function placeName({ latitude, longitude }) {
-  try {
-    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`;
-    const d = await (await fetch(url)).json();
-    return d.city || d.locality || "";
-  } catch { return ""; }
-}
-
 function renderWeather(w) {
+  $("weather").hidden = false;
   $("w-icon").textContent = WMO[w.code] || "🌡️";
-  $("w-temp").textContent = `${w.temp}°`;
+  $("w-temp").textContent = `${w.temp}°${settings.unit === "fahrenheit" ? "F" : ""}`;
   $("w-place").textContent = w.place;
+  const fmt = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
+  $("forecast").replaceChildren(...(w.days || []).map((d) => {
+    const li = document.createElement("li");
+    li.textContent = `${fmt.format(new Date(d.date + "T12:00"))}  ${WMO[d.code] || "🌡️"}  ${d.max}° / ${d.min}°`;
+    return li;
+  }));
 }
 
 // ------------------------------------------------------------------ quote of the day
 function initQuote() {
+  $("quote").hidden = !settings.showQuote;
   const day = Math.floor(Date.now() / 86400000);
   const [text, author] = QUOTES[day % QUOTES.length];
   $("quote-text").textContent = `“${text}”`;
@@ -225,10 +270,17 @@ function initQuote() {
 }
 
 // ------------------------------------------------------------------ start
-initBackground();
-initName();
-initFocus();
-initTodos();
-initWeather();
-initQuote();
-setInterval(tick, 1000);
+// wait until links.js, timer.js and settings.js (loaded after this file) are ready
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadSettings();
+  initBackground();
+  initName();
+  initFocus();
+  initTodos();
+  initWeather();
+  initQuote();
+  initLinks();      // links.js
+  initTimer();      // timer.js
+  initSettings();   // settings.js
+  setInterval(tick, 1000);
+});
