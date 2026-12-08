@@ -19,16 +19,15 @@ Every project folder has:
 - Momentum Dash is a browser extension, so it is installed locally (see [its README](momentum-dash/README.md#setup)).
 
 ## Version 1 and version 2
-Version 1 stays unchanged in the Git history. The task was to **modify** the projects. This repository is the modified version: we kept the ideas that worked and
-deliberately built different features, so the projects now produce different results:
+The projects were built in two steps. The Git history shows both: version 1 (the first nine commits, November 2026),
+then the version 2 commits, the audits and the fixes (December 2026). In version 2 the projects were deliberately
+extended so they produce new results:
 
-| Project | Other version (not in this repository) | This repository (version 2) |
+| Project | Version 1 | Version 2 (added) |
 |---|---|---|
-| Momentum | calendar from an `.ics` link, world clocks, top 3 priorities, RSS news brief, Wikimedia/Bing photo | daily focus **with streak**, **Pomodoro focus timer**, to-dos, **quick links**, weather **with 3-day forecast**, quote, Picsum photo, **settings panel** |
-| Books to Scrape | Supabase Edge Function (TypeScript), 3D bookshelf, Open Library enrichment, visitor recommendations | Python scraper, **price history + ABC analysis**, **local SQLite option**, **catalogue insights** (category stats, price vs rating, value ranking), **CSV/Markdown report**, **offline tests** |
-| TVmaze | search for shows and people, browse by region, calendar, watchlist | search, **episode tracker with progress**, **season rating chart**, **Up next**, schedule, watchlist with **JSON backup** |
-
-The Git history shows the steps: version 1 (first nine commits), then the version 2 commits, the audits and the fixes.
+| Momentum | clock, greeting, daily focus, to-dos, weather now, quote, daily photo | **focus streak**, **Pomodoro focus timer**, **quick links**, **3-day forecast**, **settings panel** (name, 12/24 h, °C/°F, city, show/hide, delete data) |
+| Books to Scrape | Python scraper, Supabase, price history, ABC analysis, dashboard | **local SQLite option**, **insight views** (category stats, price vs rating, value ranking), **Insights tab**, **CSV export**, **Markdown/CSV report**, **offline tests** |
+| TVmaze | search, show details, schedule, watchlist | **episode tracker with progress**, **season rating chart**, **Up next**, **JSON backup export/import** |
 
 ## Repository structure
 ```

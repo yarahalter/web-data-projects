@@ -29,7 +29,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 | 8 | A user's backup file could be committed by accident | possible | yes | `showfinder-backup*.json` added to `.gitignore`. |
 | 9 | Small README mismatches: watchlist record also stores `id`; heading "On TV" vs "Tonight on TV"; `today()` used the UTC date; "tests" mentioned in assistance | confirmed | yes | README and heading corrected; `today()` now uses the local date; assistance now says "browser tests with mocked API data". |
 | 10 | `href="javascript:history.back()"` | recommendation | yes | Replaced with a button and an event listener. |
-| 11 | No `LICENSE` file in the repository | recommendation | yes | After round 3 we chose the MIT licence (same as our first version); `LICENSE` is in the repository root. |
+| 11 | No `LICENSE` file in the repository | recommendation | yes | After round 3 the MIT licence was added; `LICENSE` is in the repository root. |
 | 12 | Content Security Policy `<meta>` tag | recommendation | no (for now) | Not added: the page must also work when opened as a local file, and the images come from changing TVmaze hosts. Documented here as a possible next step. |
 
 **No secrets were found.** The project uses no API key. Commit authors use GitHub `noreply` addresses. The screenshots contain demo data only.
@@ -49,7 +49,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 - XSS check: a show name with `<img src=x onerror=alert(1)>` and a summary with `<img src=x onerror=alert(42)>` → no alert in the fixed version (the version before the fix showed the alert).
 
 ## Remaining limitations
-- ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root (same licence as the first version).
+- ~~No LICENSE~~ – **resolved after round 3:** MIT licence added in the repository root.
 - No Content Security Policy (see finding 12).
 - Not verified: what TVmaze could send in the future; the app treats all API data as untrusted.
 - Finding no further issues does not prove the project is safe.
