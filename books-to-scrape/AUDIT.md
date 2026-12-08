@@ -6,7 +6,7 @@ Publication audit before making the repository public. Sanitized: no secret valu
 - **Tool:** the coding assistant Claude (Anthropic), started in a fresh session with the folder `books-to-scrape/` as its root.
 - **Prompt:** the audit prompt from the submission guidelines, unchanged. We also asked it to search the whole Git history for a committed `.env` or secret key (without printing values) and to compare the README with the code.
 - **Rules given to the auditor:** read only; do not print secret values, modify files, run project code, commit or push.
-- **Round 1:** 8 December 2026, on commit `ca8badb`. **Round 2:** on commit `312cead`. **Round 3:** on commit `c56df88`.
+- **Round 1:** 8 December 2026, on commit `9bb19ad`. **Round 2:** on commit `714f902`. **Round 3:** on commit `663185e`.
 
 ## What was checked
 - All project files, the root `.gitignore`, `git status` (clean; only ignored caches untracked), `git ls-files`.
@@ -32,14 +32,14 @@ Publication audit before making the repository public. Sanitized: no secret valu
 **Secrets:** no `.env` was ever committed; the only `.env*` file in the history is `.env.example` with placeholders; no secret key, JWT or `service_role` string anywhere in the history. Commit authors use `noreply` addresses.
 
 ## Round 2 – repeated audit after the fixes
-- **When / how:** 8 December 2026, on commit `312cead` (after the fix commit `27de719`). Same audit prompt, new assistant session, read only. This time the auditor also had to check that every fix listed above is really in the code.
+- **When / how:** 8 December 2026, on commit `714f902` (after the fix commit `71db2be`). Same audit prompt, new assistant session, read only. This time the auditor also had to check that every fix listed above is really in the code.
 - **Result for this project:**
   - All round-1 fixes confirmed present (complete dev requirements, catalogue-page `try`, new test, README wording, `.gitignore` rules).
-  - **New confirmed bug caused by our round-1 fix:** if every catalogue page failed (site or network down) and no `--pages` limit was set, the scraper would loop forever. **Fixed** in `c56df88`: it stops after 3 failed catalogue pages in a row (`MAX_FAILED_PAGES`). New test `test_scraper_stops_when_every_page_fails`.
+  - **New confirmed bug caused by our round-1 fix:** if every catalogue page failed (site or network down) and no `--pages` limit was set, the scraper would loop forever. **Fixed** in `663185e`: it stops after 3 failed catalogue pages in a row (`MAX_FAILED_PAGES`). New test `test_scraper_stops_when_every_page_fails`.
   - Possible concern: `image_url` / `product_url` went into `src`/`href` without checking the scheme. **Fixed:** `safeUrl()` only allows `http(s)`.
 
 ## Round 3 – short re-check
-- **When / how:** 8 December 2026, on commit `c56df88`, same rules. The auditor re-ran the checklist for all three projects and checked the round-2 fixes.
+- **When / how:** 8 December 2026, on commit `663185e`, same rules. The auditor re-ran the checklist for all three projects and checked the round-2 fixes.
 - **Result:** all round-2 fixes present and correct; no confirmed security or secret issues. Remaining points are listed below.
   - Possible concern: if the site ever answered every page number with HTTP 200 instead of 404, the loop would not end. **Fixed:** a page without book links now also ends the scrape. README updated.
   - Possible concern: `abc_class` and `book_id` went into the HTML without escaping (they come from our own database). **Fixed:** escaped / forced to a number.
